@@ -578,12 +578,6 @@ section.block {
   color: #b42318;
 }
 
-.wait-meta {
-  display: flex;
-  justify-content: center;
-  margin-top: 1rem;
-}
-
 /* Footer */
 .footer {
   padding: 2rem 0 3rem;

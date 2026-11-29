@@ -14,7 +14,6 @@ export default function App() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'dup' | 'err' | 'invalid'>(
     'idle',
   )
-  const [count, setCount] = useState<number | null>(null)
 
   const fade = reduceMotion
     ? {}
@@ -42,34 +41,20 @@ export default function App() {
       const data = (await res.json()) as {
         ok?: boolean
         duplicate?: boolean
-        count?: number
+        error?: string
       }
-      if (!res.ok || !data.ok) {
+      if (res.status === 429) {
         setStatus('err')
         return
       }
-      if (typeof data.count === 'number') setCount(data.count)
+      if (!res.ok || !data.ok) {
+        setStatus(data.error === 'invalid_email' ? 'invalid' : 'err')
+        return
+      }
       setStatus(data.duplicate ? 'dup' : 'ok')
       if (!data.duplicate) setEmail('')
     } catch {
       setStatus('err')
-    }
-  }
-
-  async function downloadList() {
-    try {
-      const res = await fetch('/api/waitlist')
-      const data = await res.json()
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'invoice-copilot-waitlist.json'
-      a.click()
-      URL.revokeObjectURL(url)
-      if (typeof data.count === 'number') setCount(data.count)
-    } catch {
-      /* ignore */
     }
   }
 
@@ -285,15 +270,7 @@ export default function App() {
                 aria-live="polite"
               >
                 {statusMessage}
-                {count !== null && (status === 'ok' || status === 'dup')
-                  ? ` (${count})`
-                  : ''}
               </p>
-              <div className="wait-meta">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={downloadList}>
-                  {t.downloadList}
-                </button>
-              </div>
             </div>
           </motion.div>
         </section>

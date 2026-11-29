@@ -20,4 +20,6 @@ Preview: **http://127.0.0.1:5173**
 
 ## Waitlist
 
-Vite middleware → `data/waitlist.json` (`POST/GET /api/waitlist`)
+Vite middleware → `POST /api/waitlist` only (email validated + rate-limited).
+Signups are stored server-side in `data/waitlist.json` (gitignored; not served as static).
+No public list download or GET dump.
