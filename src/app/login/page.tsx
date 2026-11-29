@@ -92,8 +92,8 @@ function LoginForm() {
         <h1>{mode === 'login' ? 'Prihlásenie' : 'Vytvoriť účet'}</h1>
         <p className="muted">
           {mode === 'register'
-            ? 'Pošleme overovací odkaz. Heslo nastavíte až po overení e-mailu.'
-            : '14 dní Solo trial.'}
+            ? 'Free beta — overovací odkaz, heslo až po overení e-mailu. Bez karty.'
+            : 'Free beta — prihlás sa a vytvor faktúru.'}
         </p>
         <form className="stack" onSubmit={onSubmit}>
           {mode === 'register' && (

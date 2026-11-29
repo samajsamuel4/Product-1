@@ -110,13 +110,18 @@ export class AuthError extends Error {
   }
 }
 
+/** Free public beta — no paid limits until we turn this off. */
+export const FREE_BETA = process.env.FREE_BETA !== '0'
+
 export function planLimit(plan: string): number {
+  if (FREE_BETA) return 1000
   if (plan === 'studio') return 60
   if (plan === 'solo') return 15
   return 15 // trial = Solo limits
 }
 
 export function isTrialActive(user: User): boolean {
+  if (FREE_BETA) return true
   if (user.plan !== 'trial') return true
   return new Date(user.trial_ends_at).getTime() > Date.now()
 }

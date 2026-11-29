@@ -82,9 +82,9 @@ export default function Landing() {
             <Link className="btn btn-ghost btn-sm" href="/login">
               {t.openApp}
             </Link>
-            <a className="btn btn-primary btn-sm nav-cta" href="#waitlist">
+            <Link className="btn btn-primary btn-sm nav-cta" href="/login">
               {t.navCta}
-            </a>
+            </Link>
           </div>
         </div>
       </nav>
@@ -101,12 +101,12 @@ export default function Landing() {
             <p className="hero-headline">{t.headline}</p>
             <p className="hero-sub">{t.sub}</p>
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-              <a className="btn btn-primary" href="#waitlist">
+              <Link className="btn btn-primary" href="/login">
                 {t.cta}
-              </a>
-              <Link className="btn btn-ghost" href="/login">
-                {t.openApp}
               </Link>
+              <a className="btn btn-ghost" href="#waitlist">
+                {t.waitSubmit}
+              </a>
             </div>
           </motion.div>
 

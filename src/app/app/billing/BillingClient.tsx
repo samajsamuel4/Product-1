@@ -15,12 +15,8 @@ type Me = {
 export default function BillingClient() {
   const params = useSearchParams()
   const [me, setMe] = useState<Me | null>(null)
-  const [msg, setMsg] = useState('')
-  const [err, setErr] = useState('')
 
   useEffect(() => {
-    if (params.get('success')) setMsg('Predplatné aktivované.')
-    if (params.get('canceled')) setErr('Checkout zrušený.')
     void (async () => {
       const res = await fetch('/api/auth/me')
       const data = await res.json()
@@ -28,54 +24,24 @@ export default function BillingClient() {
     })()
   }, [params])
 
-  async function checkout(plan: 'solo' | 'studio') {
-    setErr('')
-    setMsg('')
-    const res = await fetch('/api/billing/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan }),
-    })
-    const data = await res.json()
-    if (!res.ok) {
-      setErr(
-        data.error === 'billing_unavailable' || data.error === 'price_not_configured'
-          ? 'Stripe nie je nastavený. Pridajte secrets a skúste znova.'
-          : 'Checkout zlyhal.',
-      )
-      return
-    }
-    if (data.url) window.location.href = data.url
-  }
-
   return (
     <div>
       <h1 className="app-h1">Plán</h1>
       <p className="muted" style={{ marginBottom: '1rem' }}>
-        Solo 9 € · Studio 19 € · trial 14 dní
+        Free beta — zatiaľ všetko zadarmo
       </p>
       <div className="panel">
         <p className="sample-banner">
-          Upgrade vyžaduje Stripe (STRIPE_SECRET_KEY + price ID). Bez secretov zostáva trial — žiadny
-          fake upgrade.
+          Verejná free beta: bez karty, bez limitu faktúr. Platené Solo/Studio zapneme neskôr.
         </p>
         {me && (
           <p>
-            Aktuálne: <strong>{me.plan}</strong> · {me.invoices_this_month}/{me.invoice_limit} faktúr
-            tento mesiac
-            {me.plan === 'trial' ? ` · trial do ${String(me.trial_ends_at).slice(0, 10)}` : ''}
+            Aktuálne: <strong>free beta</strong> · {me.invoices_this_month} faktúr tento mesiac
           </p>
         )}
-        {msg && <p className="ok">{msg}</p>}
-        {err && <p className="err">{err}</p>}
-        <div className="row" style={{ marginTop: '1rem' }}>
-          <button className="btn btn-primary" type="button" onClick={() => checkout('solo')}>
-            Solo — 9 €/mes.
-          </button>
-          <button className="btn btn-ghost" type="button" onClick={() => checkout('studio')}>
-            Studio — 19 €/mes.
-          </button>
-        </div>
+        <p className="ok" style={{ marginTop: '0.75rem' }}>
+          Ďakujeme, že skúšaš produkt — napíš spätnú väzbu Samuelovi.
+        </p>
       </div>
     </div>
   )
