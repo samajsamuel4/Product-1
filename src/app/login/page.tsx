@@ -1,9 +1,8 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useState, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
 import '../app.css'
 
 function LoginForm() {
@@ -28,41 +27,51 @@ function LoginForm() {
     setInfo('')
     setLocalVerify('')
     try {
-      const res = await fetch(mode === 'login' ? '/api/auth/login' : '/api/auth/register', {
+      if (mode === 'register') {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, name, company_name: company }),
+        })
+        const data = await res.json()
+        if (!res.ok || !data.ok) {
+          setError(
+            data.error === 'email_taken'
+              ? 'Tento e-mail už existuje.'
+              : data.error === 'rate_limited'
+                ? 'Príliš veľa pokusov. Skúste o chvíľu.'
+                : data.error === 'email_unavailable' || data.error === 'app_url_unset'
+                  ? 'Registrácia vyžaduje nastavený e-mail (Resend) a APP_URL.'
+                  : 'Skúste znova.',
+          )
+          return
+        }
+        setInfo(
+          data.email_mocked
+            ? 'Pozrite overovací odkaz nižšie a nastavte heslo.'
+            : 'Pozrite e-mail — overte adresu a nastavte heslo.',
+        )
+        if (data.verify_path) setLocalVerify(data.verify_path)
+        setMode('login')
+        return
+      }
+
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email,
-          password,
-          name,
-          company_name: company,
-        }),
+        body: JSON.stringify({ email, password }),
       })
       const data = await res.json()
       if (!res.ok || !data.ok) {
         setError(
-          data.error === 'email_taken'
-            ? 'Tento e-mail už existuje.'
-            : data.error === 'invalid_credentials'
-              ? 'Nesprávny e-mail alebo heslo.'
-              : data.error === 'email_unverified'
-                ? 'Najprv overte e-mail (odkaz v správe).'
-                : data.error === 'rate_limited'
-                  ? 'Príliš veľa pokusov. Skúste o chvíľu.'
-                  : data.error === 'email_unavailable' || data.error === 'app_url_unset'
-                    ? 'Registrácia vyžaduje nastavený e-mail (Resend) a APP_URL.'
-                    : 'Skúste znova.',
+          data.error === 'invalid_credentials'
+            ? 'Nesprávny e-mail alebo heslo.'
+            : data.error === 'email_unverified'
+              ? 'Najprv overte e-mail a nastavte heslo.'
+              : data.error === 'rate_limited'
+                ? 'Príliš veľa pokusov. Skúste o chvíľu.'
+                : 'Skúste znova.',
         )
-        return
-      }
-      if (data.needs_verification) {
-        setInfo(
-          data.email_mocked
-            ? 'Účet vytvorený. Lokálne (bez Resend) použite overovací odkaz nižšie.'
-            : 'Účet vytvorený. Overte e-mail — odkaz sme poslali na vašu adresu.',
-        )
-        if (data.verify_path) setLocalVerify(data.verify_path)
-        setMode('login')
         return
       }
       router.push('/app')
@@ -81,7 +90,11 @@ function LoginForm() {
           <Link href="/">← Invoice Copilot</Link>
         </p>
         <h1>{mode === 'login' ? 'Prihlásenie' : 'Vytvoriť účet'}</h1>
-        <p className="muted">14 dní Solo trial. Heslo min. 8 znakov. E-mail treba overiť.</p>
+        <p className="muted">
+          {mode === 'register'
+            ? 'Pošleme overovací odkaz. Heslo nastavíte až po overení e-mailu.'
+            : '14 dní Solo trial.'}
+        </p>
         <form className="stack" onSubmit={onSubmit}>
           {mode === 'register' && (
             <>
@@ -105,26 +118,28 @@ function LoginForm() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
-          <label className="field">
-            Heslo
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          {mode === 'login' && (
+            <label className="field">
+              Heslo
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+          )}
           {error && <p className="err">{error}</p>}
           {info && <p className="ok">{info}</p>}
           {localVerify && (
             <p className="ok">
-              <a href={localVerify}>Overiť e-mail (local)</a>
+              <a href={localVerify}>Nastaviť heslo (local)</a>
             </p>
           )}
           <button className="btn btn-primary" disabled={loading} type="submit">
-            {loading ? '…' : mode === 'login' ? 'Prihlásiť' : 'Začať'}
+            {loading ? '…' : mode === 'login' ? 'Prihlásiť' : 'Poslať overenie'}
           </button>
         </form>
         <p className="muted" style={{ marginTop: '1rem' }}>

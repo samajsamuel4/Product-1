@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { AuthError, requireUser } from '@/lib/auth'
 import { getStripe, priceIdForPlan } from '@/lib/stripe'
 import { sql } from '@/lib/db'
+import { getAppOrigin } from '@/lib/app-url'
 
 const schema = z.object({
   plan: z.enum(['solo', 'studio']),
@@ -13,9 +14,14 @@ export async function POST(req: Request) {
     const user = await requireUser()
     const { plan } = schema.parse(await req.json())
     const stripe = getStripe()
-    const origin = new URL(req.url).origin
+    const origin = getAppOrigin()
+    if (!origin) {
+      return NextResponse.json(
+        { error: 'app_url_unset', message: 'APP_URL must be configured' },
+        { status: 503 },
+      )
+    }
 
-    // Fail closed: never grant paid plans without real Stripe checkout.
     if (!stripe) {
       return NextResponse.json(
         { error: 'billing_unavailable', message: 'Stripe is not configured' },

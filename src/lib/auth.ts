@@ -70,9 +70,10 @@ export async function getCurrentUser(): Promise<User | null> {
   const jar = await cookies()
   const token = jar.get(SESSION_COOKIE)?.value
   if (!token) return null
-  const rows = await sql<User & { expires_at: string }>(
+  const rows = await sql<User & { expires_at: string; email_verified: boolean }>(
     `select u.id, u.email, u.name, u.company_name, u.ico, u.dic, u.iban, u.plan,
             u.trial_ends_at::text, u.stripe_customer_id, u.stripe_subscription_id,
+            coalesce(u.email_verified, false) as email_verified,
             s.expires_at::text as expires_at
      from sessions s
      join users u on u.id = s.user_id
@@ -86,7 +87,12 @@ export async function getCurrentUser(): Promise<User | null> {
     await sql(`delete from sessions where token_hash = $1`, [hashToken(token)])
     return null
   }
-  const { expires_at: _e, ...user } = row
+  // Sessions are useless until e-mail is verified.
+  if (!row.email_verified) {
+    await sql(`delete from sessions where token_hash = $1`, [hashToken(token)])
+    return null
+  }
+  const { expires_at: _e, email_verified: _v, ...user } = row
   return user
 }
 

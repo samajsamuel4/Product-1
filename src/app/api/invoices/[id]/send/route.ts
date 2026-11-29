@@ -5,16 +5,27 @@ import { buildInvoicePdf } from '@/lib/pdf'
 import { sendEmail } from '@/lib/email'
 import { escapeHtml } from '@/lib/html'
 import { isRateLimited } from '@/lib/rate-limit'
+import { sql } from '@/lib/db'
 
 type Ctx = { params: Promise<{ id: string }> }
 
 export async function POST(_req: Request, ctx: Ctx) {
   try {
     const user = await requireUser()
+
+    const verified = await sql<{ email_verified: boolean }>(
+      `select coalesce(email_verified, false) as email_verified from users where id = $1`,
+      [user.id],
+    )
+    if (!verified[0]?.email_verified) {
+      return NextResponse.json({ error: 'email_unverified' }, { status: 403 })
+    }
+
+    // Stricter: 3 sends / hour / user.
     if (
       isRateLimited(`invoice-send:${user.id}`, user.id, {
         windowMs: 60 * 60 * 1000,
-        max: 10,
+        max: 3,
       })
     ) {
       return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
