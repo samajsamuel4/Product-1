@@ -21,12 +21,13 @@ Local DB uses in-memory PGlite (migrations applied on boot). Production gets Pos
 
 | Name | Purpose |
 |------|---------|
-| `RESEND_API_KEY` | Send invoice emails |
+| `APP_URL` | Canonical public origin (e.g. `https://invoice-copilot.apps.grok.bot`) for verify links |
+| `RESEND_API_KEY` | Send invoice / verification emails |
 | `EMAIL_FROM` | From address |
 | `STRIPE_SECRET_KEY` | Checkout |
 | `STRIPE_WEBHOOK_SECRET` | Subscription webhooks |
 | `STRIPE_PRICE_SOLO` | Stripe price id Solo |
 | `STRIPE_PRICE_STUDIO` | Stripe price id Studio |
 
-- **Email:** without `RESEND_API_KEY`, verification/invoice mail is mocked (logged). Local register returns a verify link when DB is PGlite.
+- **Email:** hosted/production requires `RESEND_API_KEY` + `APP_URL` (no Host-header links). Local PGlite may mock mail.
 - **Billing:** Stripe is **required** for upgrades — no free mock plan changes on a public deploy. Trial works without Stripe.

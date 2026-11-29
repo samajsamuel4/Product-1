@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server'
 import { AuthError, requireUser } from '@/lib/auth'
 import { extractFromText } from '@/lib/extract'
+import { isRateLimited } from '@/lib/rate-limit'
 
 export async function POST(req: Request) {
   try {
-    await requireUser()
+    const user = await requireUser()
+    if (isRateLimited(`extract:${user.id}`, user.id, { windowMs: 60_000, max: 20 })) {
+      return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
+    }
+
     const contentType = req.headers.get('content-type') || ''
 
     if (contentType.includes('multipart/form-data')) {
@@ -20,7 +25,6 @@ export async function POST(req: Request) {
         const buf = Buffer.from(await file.arrayBuffer())
         if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
           try {
-            // pdf-parse is CJS; dynamic import for Next server runtime.
             const mod = (await import('pdf-parse')) as unknown as {
               default?: (b: Buffer) => Promise<{ text: string }>
             } & ((b: Buffer) => Promise<{ text: string }>)
@@ -28,7 +32,6 @@ export async function POST(req: Request) {
             const parsed = await pdfParse(buf)
             text = `${text}\n${parsed.text}`.trim()
           } catch {
-            // Fallback: treat as empty extract rather than hard-fail the flow.
             text = `${text}\n`.trim()
             if (!text) {
               return NextResponse.json({ error: 'pdf_parse_failed' }, { status: 422 })

@@ -1,12 +1,25 @@
 import { AuthError, requireUser } from '@/lib/auth'
 import { getInvoice } from '@/lib/invoice'
 import { buildInvoicePdf } from '@/lib/pdf'
+import { isRateLimited } from '@/lib/rate-limit'
 
 type Ctx = { params: Promise<{ id: string }> }
 
 export async function GET(_req: Request, ctx: Ctx) {
   try {
     const user = await requireUser()
+    if (
+      isRateLimited(`invoice-pdf:${user.id}`, user.id, {
+        windowMs: 60_000,
+        max: 30,
+      })
+    ) {
+      return new Response(JSON.stringify({ error: 'rate_limited' }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
     const { id } = await ctx.params
     const invoice = await getInvoice(user.id, id)
     if (!invoice) return new Response('Not found', { status: 404 })

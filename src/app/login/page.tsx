@@ -49,7 +49,9 @@ function LoginForm() {
                 ? 'Najprv overte e-mail (odkaz v správe).'
                 : data.error === 'rate_limited'
                   ? 'Príliš veľa pokusov. Skúste o chvíľu.'
-                  : 'Skúste znova.',
+                  : data.error === 'email_unavailable' || data.error === 'app_url_unset'
+                    ? 'Registrácia vyžaduje nastavený e-mail (Resend) a APP_URL.'
+                    : 'Skúste znova.',
         )
         return
       }

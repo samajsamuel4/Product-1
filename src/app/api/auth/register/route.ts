@@ -5,6 +5,7 @@ import { sql, newId } from '@/lib/db'
 import { hashPassword } from '@/lib/auth'
 import { sendEmail } from '@/lib/email'
 import { rateLimitRequest } from '@/lib/rate-limit'
+import { canMockEmail, getAppOrigin, isHostedProduction } from '@/lib/app-url'
 
 const schema = z.object({
   email: z.string().email().max(200),
@@ -22,6 +23,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
   }
   try {
+    const hasResend = Boolean(process.env.RESEND_API_KEY?.trim())
+    // Production / hosted: require real mail so accounts cannot be squatted unverified.
+    if (isHostedProduction() && !hasResend) {
+      return NextResponse.json(
+        { ok: false, error: 'email_unavailable', message: 'Registration requires e-mail delivery' },
+        { status: 503 },
+      )
+    }
+
+    const origin = getAppOrigin()
+    if (!origin) {
+      return NextResponse.json(
+        { ok: false, error: 'app_url_unset', message: 'APP_URL must be configured' },
+        { status: 503 },
+      )
+    }
+
     const body = schema.parse(await req.json())
     const email = body.email.trim().toLowerCase()
     const existing = await sql(`select id from users where email = $1`, [email])
@@ -49,7 +67,6 @@ export async function POST(req: Request) {
       ],
     )
 
-    const origin = new URL(req.url).origin
     const verifyUrl = `${origin}/api/auth/verify?token=${verifyToken}`
     const mailed = await sendEmail({
       to: email,
@@ -58,14 +75,19 @@ export async function POST(req: Request) {
       text: `Verify your email: ${verifyUrl}`,
     })
 
+    if (!mailed.ok) {
+      await sql(`delete from users where id = $1`, [id])
+      return NextResponse.json({ ok: false, error: 'email_send_failed' }, { status: 502 })
+    }
+
     // Do not create a session until the e-mail is verified (anti-squatting).
     const payload: Record<string, unknown> = {
       ok: true,
       needs_verification: true,
-      email_mocked: mailed.ok && mailed.mocked,
+      email_mocked: mailed.mocked,
     }
-    // Local-only helper: expose verify path when Resend is unset and no hosted DB.
-    if (mailed.ok && mailed.mocked && !(process.env.DATABASE_URL?.trim())) {
+    // Local-only helper: expose verify path when mail is mocked.
+    if (mailed.mocked && canMockEmail()) {
       payload.verify_path = `/api/auth/verify?token=${verifyToken}`
     }
     return NextResponse.json(payload)
