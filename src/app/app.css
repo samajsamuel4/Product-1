@@ -1,0 +1,244 @@
+.app-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 500px at 10% -10%, rgba(0, 113, 227, 0.08), transparent 60%),
+    radial-gradient(900px 400px at 100% 0%, rgba(0, 0, 0, 0.04), transparent 55%),
+    var(--bg);
+}
+
+.app-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(1080px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1rem 0;
+}
+
+.app-brand {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.app-nav {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.app-nav a,
+.app-nav button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 0.45rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.app-nav a.active,
+.app-nav a:hover,
+.app-nav button:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.app-main {
+  width: min(1080px, calc(100% - 2rem));
+  margin: 0 auto 3rem;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 1.25rem 1.35rem;
+  backdrop-filter: blur(12px);
+}
+
+.panel + .panel {
+  margin-top: 1rem;
+}
+
+.app-h1 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  letter-spacing: -0.04em;
+  margin: 0 0 0.35rem;
+}
+
+.muted {
+  color: var(--ink-secondary);
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+}
+
+label.field input,
+label.field textarea,
+label.field select {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.7rem 0.85rem;
+  background: #fff;
+  color: var(--ink);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 980px;
+  padding: 0.7rem 1.15rem;
+  border: 0;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--accent);
+}
+
+.btn-ghost:hover {
+  background: var(--accent-soft);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.75rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--accent-soft);
+  color: var(--ink);
+  text-transform: lowercase;
+}
+
+.badge.sent {
+  background: rgba(52, 199, 89, 0.15);
+}
+.badge.paid {
+  background: rgba(52, 199, 89, 0.28);
+}
+.badge.overdue {
+  background: rgba(255, 59, 48, 0.15);
+}
+.badge.draft {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.auth-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(900px 400px at 20% 0%, rgba(0, 113, 227, 0.1), transparent 60%),
+    var(--bg);
+}
+
+.auth-card {
+  width: min(420px, 100%);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 1.5rem;
+}
+
+.auth-card h1 {
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.04em;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.err {
+  color: #b42318;
+  font-size: 0.9rem;
+}
+
+.ok {
+  color: #1b7f3a;
+  font-size: 0.9rem;
+}
+
+.line-row {
+  display: grid;
+  grid-template-columns: 2fr 0.7fr 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+@media (max-width: 720px) {
+  .line-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sample-banner {
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 1rem;
+}

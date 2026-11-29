@@ -1,25 +1,32 @@
-# Invoice Copilot — landing
+# Invoice Copilot
 
-Apple-inspired marketing page (SK primary, EN toggle).
+SK-first MVP: **PDF / text → editovateľný draft → PDF + e-mail klientovi**.
+
+- Marketing: `/`
+- App: `/app` (email + heslo)
+- Plány: Solo 9 € · Studio 19 € (Stripe alebo sample upgrade)
 
 ## Run
 
 ```bash
 npm install
-npm run dev
+env -u DATABASE_URL npm run dev
 ```
 
-Preview: **http://127.0.0.1:5173**
+Open **http://127.0.0.1:3000**
 
-## Design
+Local DB uses in-memory PGlite (migrations applied on boot). Production gets Postgres via `cursor-app.json`.
 
-- Light `#f5f5f7` canvas, near-black `#1d1d1f`, Apple blue `#0071e3`
-- Typography: **Geist** (variable)
-- Brand-first hero + iPhone product frame
-- Restrained fade/slide motion
+## Secrets (Cursor → bind-app-secrets)
 
-## Waitlist
+| Name | Purpose |
+|------|---------|
+| `RESEND_API_KEY` | Send invoice emails |
+| `EMAIL_FROM` | From address |
+| `STRIPE_SECRET_KEY` | Checkout |
+| `STRIPE_WEBHOOK_SECRET` | Subscription webhooks |
+| `STRIPE_PRICE_SOLO` | Stripe price id Solo |
+| `STRIPE_PRICE_STUDIO` | Stripe price id Studio |
 
-Vite middleware → `POST /api/waitlist` only (email validated + rate-limited).
-Signups are stored server-side in `data/waitlist.json` (gitignored; not served as static).
-No public list download or GET dump.
+- **Email:** without `RESEND_API_KEY`, verification/invoice mail is mocked (logged). Local register returns a verify link when DB is PGlite.
+- **Billing:** Stripe is **required** for upgrades — no free mock plan changes on a public deploy. Trial works without Stripe.

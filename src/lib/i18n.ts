@@ -8,6 +8,7 @@ export const copy = {
     headline: 'Faktúra. Hotová.',
     sub: 'Z e-mailu alebo PDF. Bez ťažkej účtovnej platformy.',
     cta: 'Pridať sa na waitlist',
+    openApp: 'Otvoriť appku',
     problemEyebrow: 'Problém',
     problemTitle: 'Fakturácia by nemala žrať váš deň.',
     problemBody:
@@ -21,21 +22,9 @@ export const copy = {
     howTitle: 'Tri kroky.',
     howBody: 'Jeden flow. Nič navyše.',
     steps: [
-      {
-        n: '1',
-        title: 'Vstup',
-        body: 'PDF, text z e-mailu alebo krátky prompt.',
-      },
-      {
-        n: '2',
-        title: 'Draft',
-        body: 'SK číslovanie, DPH, QR. Upravíte pred odoslaním.',
-      },
-      {
-        n: '3',
-        title: 'Odoslanie',
-        body: 'PDF klientovi. Reminder pred splatnosťou.',
-      },
+      { n: '1', title: 'Vstup', body: 'PDF, text z e-mailu alebo krátky prompt.' },
+      { n: '2', title: 'Draft', body: 'SK číslovanie, DPH, QR. Upravíte pred odoslaním.' },
+      { n: '3', title: 'Odoslanie', body: 'PDF klientovi. Reminder pred splatnosťou.' },
     ],
     pricingEyebrow: 'Cenník',
     pricingTitle: 'Jednoducho.',
@@ -70,7 +59,7 @@ export const copy = {
     waitDuplicate: 'Tento e-mail už máme.',
     waitError: 'Skúste znova.',
     waitInvalid: 'Zadajte platný e-mail.',
-    footer: 'Invoice Copilot. Hypotéza na overenie.',
+    footer: 'Invoice Copilot. Hotové MVP — PDF/e-mail → faktúra.',
     phoneStatus: 'Draft',
     phoneInvoice: 'Faktúra',
     phoneClient: 'Klient',
@@ -85,6 +74,7 @@ export const copy = {
     headline: 'Invoice. Done.',
     sub: 'From email or PDF. No heavy accounting suite.',
     cta: 'Join the waitlist',
+    openApp: 'Open the app',
     problemEyebrow: 'Problem',
     problemTitle: 'Invoicing shouldn’t take your day.',
     problemBody:
@@ -98,21 +88,9 @@ export const copy = {
     howTitle: 'Three steps.',
     howBody: 'One flow. Nothing extra.',
     steps: [
-      {
-        n: '1',
-        title: 'Input',
-        body: 'PDF, email text, or a short prompt.',
-      },
-      {
-        n: '2',
-        title: 'Draft',
-        body: 'SK numbering, VAT, QR. Edit before you send.',
-      },
-      {
-        n: '3',
-        title: 'Send',
-        body: 'PDF to the client. Reminder before due.',
-      },
+      { n: '1', title: 'Input', body: 'PDF, email text, or a short prompt.' },
+      { n: '2', title: 'Draft', body: 'SK numbering, VAT, QR. Edit before you send.' },
+      { n: '3', title: 'Send', body: 'PDF to the client. Reminder before due.' },
     ],
     pricingEyebrow: 'Pricing',
     pricingTitle: 'Simple.',
@@ -147,7 +125,7 @@ export const copy = {
     waitDuplicate: 'We already have this email.',
     waitError: 'Try again.',
     waitInvalid: 'Enter a valid email.',
-    footer: 'Invoice Copilot. A hypothesis to validate.',
+    footer: 'Invoice Copilot. Finished MVP — PDF/email → invoice.',
     phoneStatus: 'Draft',
     phoneInvoice: 'Invoice',
     phoneClient: 'Client',

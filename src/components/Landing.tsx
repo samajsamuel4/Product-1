@@ -1,15 +1,17 @@
+'use client'
+
 import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { copy, type Lang } from './i18n'
-import './App.css'
+import { copy, type Lang } from '@/lib/i18n'
+import '@/app/landing.css'
 
 const ease = [0.25, 0.1, 0.25, 1] as const
 
-export default function App() {
+export default function Landing() {
   const [lang, setLang] = useState<Lang>('sk')
   const t = copy[lang]
   const reduceMotion = useReducedMotion()
-
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'dup' | 'err' | 'invalid'>(
     'idle',
@@ -38,16 +40,8 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmed, lang }),
       })
-      const data = (await res.json()) as {
-        ok?: boolean
-        duplicate?: boolean
-        error?: string
-      }
-      if (res.status === 429) {
-        setStatus('err')
-        return
-      }
-      if (!res.ok || !data.ok) {
+      const data = (await res.json()) as { ok?: boolean; duplicate?: boolean; error?: string }
+      if (res.status === 429 || !res.ok || !data.ok) {
         setStatus(data.error === 'invalid_email' ? 'invalid' : 'err')
         return
       }
@@ -85,6 +79,9 @@ export default function App() {
             >
               {t.langLabel}
             </button>
+            <Link className="btn btn-ghost btn-sm" href="/login">
+              {t.openApp}
+            </Link>
             <a className="btn btn-primary btn-sm nav-cta" href="#waitlist">
               {t.navCta}
             </a>
@@ -103,9 +100,14 @@ export default function App() {
             <h1 className="hero-brand">{t.brand}</h1>
             <p className="hero-headline">{t.headline}</p>
             <p className="hero-sub">{t.sub}</p>
-            <a className="btn btn-primary" href="#waitlist">
-              {t.cta}
-            </a>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <a className="btn btn-primary" href="#waitlist">
+                {t.cta}
+              </a>
+              <Link className="btn btn-ghost" href="/login">
+                {t.openApp}
+              </Link>
+            </div>
           </motion.div>
 
           <motion.div
@@ -202,10 +204,7 @@ export default function App() {
             </div>
             <div className="plans">
               {t.plans.map((plan) => (
-                <article
-                  key={plan.id}
-                  className={`plan${plan.featured ? ' featured' : ''}`}
-                >
+                <article key={plan.id} className={`plan${plan.featured ? ' featured' : ''}`}>
                   <h3 className="plan-name">{plan.name}</h3>
                   <div className="plan-price">
                     <strong>{plan.price}</strong>
@@ -224,11 +223,7 @@ export default function App() {
           </motion.div>
         </section>
 
-        <section
-          className="block wrap waitlist"
-          id="waitlist"
-          aria-labelledby="wait-title"
-        >
+        <section className="block wrap waitlist" id="waitlist" aria-labelledby="wait-title">
           <motion.div {...fade}>
             <div className="center-head">
               <span className="section-eyebrow">{t.waitEyebrow}</span>
@@ -237,7 +232,6 @@ export default function App() {
               </h2>
               <p className="section-body">{t.waitBody}</p>
             </div>
-
             <div className="wait-panel">
               <form className="wait-form" onSubmit={onSubmit} noValidate>
                 <label className="sr-only" htmlFor="email">
@@ -256,11 +250,7 @@ export default function App() {
                   }}
                   required
                 />
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={status === 'loading'}
-                >
+                <button type="submit" className="btn btn-primary" disabled={status === 'loading'}>
                   {status === 'loading' ? '…' : t.waitSubmit}
                 </button>
               </form>
