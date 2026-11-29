@@ -17,6 +17,8 @@ Open **http://127.0.0.1:3000**
 
 Local DB uses in-memory PGlite (migrations applied on boot). Production gets Postgres via `cursor-app.json`.
 
+`vercel.json` sets `framework: nextjs` and `outputDirectory: .next` (not Vite `dist`).
+
 ## Secrets (Cursor → bind-app-secrets)
 
 | Name | Purpose |
