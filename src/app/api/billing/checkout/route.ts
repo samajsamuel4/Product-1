@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { AuthError, requireUser } from '@/lib/auth'
-import { getStripe, priceIdForPlan, PLAN_META } from '@/lib/stripe'
+import { getStripe, priceIdForPlan } from '@/lib/stripe'
 import { sql } from '@/lib/db'
 
 const schema = z.object({
@@ -15,15 +15,12 @@ export async function POST(req: Request) {
     const stripe = getStripe()
     const origin = new URL(req.url).origin
 
+    // Fail closed: never grant paid plans without real Stripe checkout.
     if (!stripe) {
-      // Local / unpublished: mock upgrade so the product is demoable.
-      await sql(`update users set plan = $2 where id = $1`, [user.id, plan])
-      return NextResponse.json({
-        ok: true,
-        mocked: true,
-        plan,
-        message: `Sample upgrade to ${PLAN_META[plan].name} (Stripe unset)`,
-      })
+      return NextResponse.json(
+        { error: 'billing_unavailable', message: 'Stripe is not configured' },
+        { status: 503 },
+      )
     }
 
     const price = priceIdForPlan(plan)
@@ -50,7 +47,7 @@ export async function POST(req: Request) {
       metadata: { user_id: user.id, plan },
     })
 
-    return NextResponse.json({ ok: true, mocked: false, url: session.url })
+    return NextResponse.json({ ok: true, url: session.url })
   } catch (e) {
     if (e instanceof AuthError) {
       return NextResponse.json({ error: 'unauthorized' }, { status: 401 })

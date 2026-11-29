@@ -28,4 +28,5 @@ Local DB uses in-memory PGlite (migrations applied on boot). Production gets Pos
 | `STRIPE_PRICE_SOLO` | Stripe price id Solo |
 | `STRIPE_PRICE_STUDIO` | Stripe price id Studio |
 
-When unset, email/billing run in **sample/mock** mode so the product stays demoable.
+- **Email:** without `RESEND_API_KEY`, verification/invoice mail is mocked (logged). Local register returns a verify link when DB is PGlite.
+- **Billing:** Stripe is **required** for upgrades — no free mock plan changes on a public deploy. Trial works without Stripe.

@@ -6,7 +6,10 @@ export async function POST(req: Request) {
   const stripe = getStripe()
   const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim() ?? ''
   if (!stripe || !secret) {
-    return NextResponse.json({ ok: true, mocked: true })
+    return NextResponse.json(
+      { error: 'webhook_unavailable', message: 'Stripe webhook is not configured' },
+      { status: 503 },
+    )
   }
 
   const raw = await req.text()

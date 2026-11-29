@@ -19,7 +19,7 @@ export default function BillingClient() {
   const [err, setErr] = useState('')
 
   useEffect(() => {
-    if (params.get('success')) setMsg('Predplatné aktivované (alebo sample upgrade).')
+    if (params.get('success')) setMsg('Predplatné aktivované.')
     if (params.get('canceled')) setErr('Checkout zrušený.')
     void (async () => {
       const res = await fetch('/api/auth/me')
@@ -38,14 +38,11 @@ export default function BillingClient() {
     })
     const data = await res.json()
     if (!res.ok) {
-      setErr('Checkout zlyhal.')
-      return
-    }
-    if (data.mocked) {
-      setMsg(data.message || 'Sample upgrade hotový.')
-      const meRes = await fetch('/api/auth/me')
-      const meData = await meRes.json()
-      if (meData.user) setMe(meData.user)
+      setErr(
+        data.error === 'billing_unavailable' || data.error === 'price_not_configured'
+          ? 'Stripe nie je nastavený. Pridajte secrets a skúste znova.'
+          : 'Checkout zlyhal.',
+      )
       return
     }
     if (data.url) window.location.href = data.url
@@ -59,7 +56,8 @@ export default function BillingClient() {
       </p>
       <div className="panel">
         <p className="sample-banner">
-          Stripe beží v sample móde, kým nenastavíte STRIPE_SECRET_KEY a price ID v Cursor Secrets.
+          Upgrade vyžaduje Stripe (STRIPE_SECRET_KEY + price ID). Bez secretov zostáva trial — žiadny
+          fake upgrade.
         </p>
         {me && (
           <p>
