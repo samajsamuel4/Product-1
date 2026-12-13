@@ -1,5 +1,7 @@
+import { canMockEmail } from '@/lib/app-url'
+
 /**
- * Email delivery: Resend when RESEND_API_KEY is set; otherwise mock (logged, not sent).
+ * Email delivery: Resend when RESEND_API_KEY is set; otherwise mock when allowed.
  */
 
 type SendArgs = {
@@ -20,16 +22,15 @@ export async function sendEmail(args: SendArgs): Promise<SendResult> {
   const from = process.env.EMAIL_FROM?.trim() || 'Invoice Copilot <onboarding@resend.dev>'
 
   if (!apiKey) {
-    // Hosted/production must not silently "succeed" without delivery.
-    if (process.env.DATABASE_URL?.trim()) {
-      return { ok: false, error: 'email_unavailable' }
+    if (canMockEmail()) {
+      console.info('[email:mock]', {
+        to: args.to,
+        subject: args.subject,
+        attachments: args.attachments?.map((a) => a.filename),
+      })
+      return { ok: true, mocked: true, id: `mock_${Date.now()}` }
     }
-    console.info('[email:mock]', {
-      to: args.to,
-      subject: args.subject,
-      attachments: args.attachments?.map((a) => a.filename),
-    })
-    return { ok: true, mocked: true, id: `mock_${Date.now()}` }
+    return { ok: false, error: 'email_unavailable' }
   }
 
   try {

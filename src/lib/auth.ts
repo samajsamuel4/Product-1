@@ -110,8 +110,8 @@ export class AuthError extends Error {
   }
 }
 
-/** Free public beta — no paid limits until we turn this off. */
-export const FREE_BETA = process.env.FREE_BETA !== '0'
+import { FREE_BETA } from '@/lib/flags'
+export { FREE_BETA }
 
 export function planLimit(plan: string): number {
   if (FREE_BETA) return 1000

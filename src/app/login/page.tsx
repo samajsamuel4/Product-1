@@ -31,19 +31,26 @@ function LoginForm() {
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, name, company_name: company }),
+          body: JSON.stringify({ email, password, name, company_name: company }),
         })
         const data = await res.json()
         if (!res.ok || !data.ok) {
           setError(
             data.error === 'email_taken'
               ? 'Tento e-mail už existuje.'
-              : data.error === 'rate_limited'
-                ? 'Príliš veľa pokusov. Skúste o chvíľu.'
-                : data.error === 'email_unavailable' || data.error === 'app_url_unset'
-                  ? 'Registrácia vyžaduje nastavený e-mail (Resend) a APP_URL.'
-                  : 'Skúste znova.',
+              : data.error === 'password_required'
+                ? 'Zadaj heslo (min. 8 znakov).'
+                : data.error === 'rate_limited'
+                  ? 'Príliš veľa pokusov. Skúste o chvíľu.'
+                  : data.error === 'email_unavailable' || data.error === 'app_url_unset'
+                    ? 'Registrácia vyžaduje nastavený e-mail (Resend) a APP_URL.'
+                    : 'Skúste znova.',
           )
+          return
+        }
+        if (data.instant) {
+          router.push('/app')
+          router.refresh()
           return
         }
         setInfo(
@@ -92,7 +99,7 @@ function LoginForm() {
         <h1>{mode === 'login' ? 'Prihlásenie' : 'Vytvoriť účet'}</h1>
         <p className="muted">
           {mode === 'register'
-            ? 'Free beta — overovací odkaz, heslo až po overení e-mailu. Bez karty.'
+            ? 'Free beta — e-mail + heslo, bez karty. (Bez Resend ide registrácia hneď.)'
             : 'Free beta — prihlás sa a vytvor faktúru.'}
         </p>
         <form className="stack" onSubmit={onSubmit}>
@@ -118,19 +125,17 @@ function LoginForm() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
-          {mode === 'login' && (
-            <label className="field">
-              Heslo
-              <input
-                type="password"
-                required
-                minLength={8}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-          )}
+          <label className="field">
+            Heslo
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
           {error && <p className="err">{error}</p>}
           {info && <p className="ok">{info}</p>}
           {localVerify && (

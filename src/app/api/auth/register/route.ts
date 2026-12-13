@@ -2,12 +2,15 @@ import { createHash, randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { sql, newId } from '@/lib/db'
+import { createSession, hashPassword } from '@/lib/auth'
+import { FREE_BETA } from '@/lib/flags'
 import { sendEmail } from '@/lib/email'
 import { rateLimitRequest } from '@/lib/rate-limit'
-import { canMockEmail, getAppOrigin, isHostedProduction } from '@/lib/app-url'
+import { canMockEmail, getAppOrigin } from '@/lib/app-url'
 
 const schema = z.object({
   email: z.string().email().max(200),
+  password: z.string().min(8).max(200).optional(),
   name: z.string().max(120).optional(),
   company_name: z.string().max(200).optional(),
 })
@@ -22,11 +25,45 @@ export async function POST(req: Request) {
   }
   try {
     const hasResend = Boolean(process.env.RESEND_API_KEY?.trim())
-    if (isHostedProduction() && !hasResend) {
-      return NextResponse.json(
-        { ok: false, error: 'email_unavailable', message: 'Registration requires e-mail delivery' },
-        { status: 503 },
+    const body = schema.parse(await req.json())
+    const email = body.email.trim().toLowerCase()
+
+    const existing = await sql<{ id: string; email_verified: boolean }>(
+      `select id, coalesce(email_verified, false) as email_verified from users where email = $1`,
+      [email],
+    )
+    if (existing[0]?.email_verified) {
+      return NextResponse.json({ ok: false, error: 'email_taken' }, { status: 409 })
+    }
+    if (existing[0] && !existing[0].email_verified) {
+      await sql(`delete from sessions where user_id = $1`, [existing[0].id])
+      await sql(`delete from users where id = $1`, [existing[0].id])
+    }
+
+    // Free beta without Resend: instant signup (password required), no e-mail gate.
+    if (FREE_BETA && !hasResend) {
+      const password = body.password?.trim() || ''
+      if (password.length < 8) {
+        return NextResponse.json({ ok: false, error: 'password_required' }, { status: 400 })
+      }
+      const userId = newId()
+      const password_hash = await hashPassword(password)
+      await sql(
+        `insert into users (
+           id, email, password_hash, name, company_name, email_verified,
+           verify_token_hash, verify_token_expires_at
+         ) values ($1, $2, $3, $4, $5, true, null, null)`,
+        [
+          userId,
+          email,
+          password_hash,
+          body.name?.trim() || '',
+          body.company_name?.trim() || '',
+        ],
       )
+      await sql(`delete from pending_signups where email = $1`, [email])
+      await createSession(userId)
+      return NextResponse.json({ ok: true, instant: true, free_beta: true })
     }
 
     const origin = getAppOrigin()
@@ -37,28 +74,10 @@ export async function POST(req: Request) {
       )
     }
 
-    const body = schema.parse(await req.json())
-    const email = body.email.trim().toLowerCase()
-
-    // Already-verified accounts cannot be taken over.
-    const existing = await sql<{ id: string; email_verified: boolean }>(
-      `select id, coalesce(email_verified, false) as email_verified from users where email = $1`,
-      [email],
-    )
-    if (existing[0]?.email_verified) {
-      return NextResponse.json({ ok: false, error: 'email_taken' }, { status: 409 })
-    }
-    // Drop any leftover unverified user row (legacy) — password must not stick around.
-    if (existing[0] && !existing[0].email_verified) {
-      await sql(`delete from sessions where user_id = $1`, [existing[0].id])
-      await sql(`delete from users where id = $1`, [existing[0].id])
-    }
-
     const id = newId()
     const verifyToken = randomBytes(32).toString('hex')
-    const expires = new Date(Date.now() + 60 * 60 * 1000) // 1 hour
+    const expires = new Date(Date.now() + 60 * 60 * 1000)
 
-    // Upsert pending signup (no password stored — set only after e-mail proof).
     await sql(`delete from pending_signups where email = $1`, [email])
     await sql(
       `insert into pending_signups (id, email, name, company_name, token_hash, expires_at)
@@ -73,7 +92,6 @@ export async function POST(req: Request) {
       ],
     )
 
-    // Link goes to set-password — never auto-activates an attacker-chosen password.
     const verifyUrl = `${origin}/set-password?token=${verifyToken}`
     const mailed = await sendEmail({
       to: email,
