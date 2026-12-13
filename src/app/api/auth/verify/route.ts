@@ -7,7 +7,7 @@ import { rateLimitRequest } from '@/lib/rate-limit'
  * Account activation + password happen only via /api/auth/complete.
  */
 export async function GET(req: Request) {
-  if (rateLimitRequest('auth-verify', req, { windowMs: 60_000, max: 20 })) {
+  if (await rateLimitRequest('auth-verify', req, { windowMs: 60_000, max: 20 })) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
   }
   const origin = getAppOrigin() || 'http://127.0.0.1:3000'

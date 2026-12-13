@@ -10,7 +10,7 @@ const schema = z.object({
 })
 
 export async function POST(req: Request) {
-  if (rateLimitRequest('auth-login', req, { windowMs: 60_000, max: 10 })) {
+  if (await rateLimitRequest('auth-login', req, { windowMs: 60_000, max: 10 })) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
   }
   try {

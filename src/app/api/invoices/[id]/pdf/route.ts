@@ -9,7 +9,7 @@ export async function GET(_req: Request, ctx: Ctx) {
   try {
     const user = await requireUser()
     if (
-      isRateLimited(`invoice-pdf:${user.id}`, user.id, {
+      await isRateLimited('invoice-pdf', user.id, {
         windowMs: 60_000,
         max: 30,
       })

@@ -1,38 +1,15 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { sql } from '@/lib/db'
+import { rateLimitRequest } from '@/lib/rate-limit'
 
 const schema = z.object({
   email: z.string().email().max(200),
   lang: z.enum(['sk', 'en']).optional(),
 })
 
-const buckets = new Map<string, number[]>()
-const WINDOW_MS = 60_000
-const MAX = 5
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now()
-  const recent = (buckets.get(ip) || []).filter((t) => now - t < WINDOW_MS)
-  if (recent.length >= MAX) {
-    buckets.set(ip, recent)
-    return true
-  }
-  recent.push(now)
-  buckets.set(ip, recent)
-  return false
-}
-
-function clientIp(req: Request): string {
-  // Prefer platform IP; do not trust first XFF hop alone for rate limits.
-  const real = req.headers.get('x-real-ip')
-  if (real) return real.trim()
-  return req.headers.get('cf-connecting-ip')?.trim() || 'unknown'
-}
-
 export async function POST(req: Request) {
-  const ip = clientIp(req)
-  if (rateLimited(ip)) {
+  if (await rateLimitRequest('waitlist', req, { windowMs: 60_000, max: 5 })) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
   }
   try {

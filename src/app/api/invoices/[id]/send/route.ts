@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
 import { AuthError, requireUser } from '@/lib/auth'
 import { getInvoice, updateInvoice, computeTotals } from '@/lib/invoice'
 import { buildInvoicePdf } from '@/lib/pdf'
@@ -6,12 +7,22 @@ import { sendEmail } from '@/lib/email'
 import { escapeHtml } from '@/lib/html'
 import { isRateLimited } from '@/lib/rate-limit'
 import { sql } from '@/lib/db'
+import { isHostedProduction } from '@/lib/app-url'
 
 type Ctx = { params: Promise<{ id: string }> }
+
+const emailSchema = z.string().email().max(200)
 
 export async function POST(_req: Request, ctx: Ctx) {
   try {
     const user = await requireUser()
+    const hasResend = Boolean(process.env.RESEND_API_KEY?.trim())
+
+    // Hosted: only deliver through Resend after inbox proof.
+    // Local without Resend may mock; hosted without Resend cannot send.
+    if (isHostedProduction() && !hasResend) {
+      return NextResponse.json({ error: 'email_unavailable' }, { status: 503 })
+    }
 
     const verified = await sql<{ email_verified: boolean }>(
       `select coalesce(email_verified, false) as email_verified from users where id = $1`,
@@ -21,9 +32,8 @@ export async function POST(_req: Request, ctx: Ctx) {
       return NextResponse.json({ error: 'email_unverified' }, { status: 403 })
     }
 
-    // Stricter: 3 sends / hour / user.
     if (
-      isRateLimited(`invoice-send:${user.id}`, user.id, {
+      await isRateLimited(`invoice-send`, user.id, {
         windowMs: 60 * 60 * 1000,
         max: 3,
       })
@@ -31,11 +41,31 @@ export async function POST(_req: Request, ctx: Ctx) {
       return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
     }
 
+    // Global cap when using the shared Resend quota.
+    if (
+      hasResend &&
+      (await isRateLimited('invoice-send-global', 'all', {
+        windowMs: 60 * 60 * 1000,
+        max: 40,
+      }))
+    ) {
+      return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
+    }
+
     const { id } = await ctx.params
     const invoice = await getInvoice(user.id, id)
     if (!invoice) return NextResponse.json({ error: 'not_found' }, { status: 404 })
-    if (!invoice.client_email) {
+
+    const parsedEmail = emailSchema.safeParse(invoice.client_email?.trim().toLowerCase() || '')
+    if (!parsedEmail.success) {
       return NextResponse.json({ error: 'missing_email' }, { status: 400 })
+    }
+    const clientEmail = parsedEmail.data
+
+    // Do not allow using the product From-address path to mail the account's own
+    // unverified-looking mass targets beyond a normal client inbox.
+    if (clientEmail.endsWith('.local') || clientEmail.endsWith('@example.com')) {
+      return NextResponse.json({ error: 'invalid_recipient' }, { status: 400 })
     }
 
     const pdf = await buildInvoicePdf(invoice, user)
@@ -47,7 +77,7 @@ export async function POST(_req: Request, ctx: Ctx) {
     const amount = totals.gross.toFixed(2)
 
     const result = await sendEmail({
-      to: invoice.client_email,
+      to: clientEmail,
       subject: `Faktúra ${invoice.number} / Invoice ${invoice.number}`,
       html: `<p>Dobrý deň,</p>
 <p>v prílohe nájdete faktúru <strong>${number}</strong>

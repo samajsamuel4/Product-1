@@ -15,7 +15,7 @@ function hashToken(token: string): string {
 }
 
 export async function POST(req: Request) {
-  if (rateLimitRequest('auth-complete', req, { windowMs: 60_000, max: 10 })) {
+  if (await rateLimitRequest('auth-complete', req, { windowMs: 60_000, max: 10 })) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
   }
   try {

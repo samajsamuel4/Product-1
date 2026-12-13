@@ -20,7 +20,7 @@ function hashToken(token: string): string {
 }
 
 export async function POST(req: Request) {
-  if (rateLimitRequest('auth-register', req, { windowMs: 60_000, max: 5 })) {
+  if (await rateLimitRequest('auth-register', req, { windowMs: 60_000, max: 5 })) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
   }
   try {
@@ -32,15 +32,13 @@ export async function POST(req: Request) {
       `select id, coalesce(email_verified, false) as email_verified from users where email = $1`,
       [email],
     )
-    if (existing[0]?.email_verified) {
+    // Never overwrite an existing account — inbox ownership is proven only via e-mail.
+    if (existing[0]) {
       return NextResponse.json({ ok: false, error: 'email_taken' }, { status: 409 })
     }
-    if (existing[0] && !existing[0].email_verified) {
-      await sql(`delete from sessions where user_id = $1`, [existing[0].id])
-      await sql(`delete from users where id = $1`, [existing[0].id])
-    }
 
-    // Free beta without Resend: instant signup (password required), no e-mail gate.
+    // Free beta without Resend: instant signup, but email stays unverified
+    // (no inbox proof → cannot send invoices as this identity until verified).
     if (FREE_BETA && !hasResend) {
       const password = body.password?.trim() || ''
       if (password.length < 8) {
@@ -52,7 +50,7 @@ export async function POST(req: Request) {
         `insert into users (
            id, email, password_hash, name, company_name, email_verified,
            verify_token_hash, verify_token_expires_at
-         ) values ($1, $2, $3, $4, $5, true, null, null)`,
+         ) values ($1, $2, $3, $4, $5, false, null, null)`,
         [
           userId,
           email,
@@ -63,7 +61,12 @@ export async function POST(req: Request) {
       )
       await sql(`delete from pending_signups where email = $1`, [email])
       await createSession(userId)
-      return NextResponse.json({ ok: true, instant: true, free_beta: true })
+      return NextResponse.json({
+        ok: true,
+        instant: true,
+        free_beta: true,
+        email_verified: false,
+      })
     }
 
     const origin = getAppOrigin()

@@ -6,7 +6,7 @@ import { isRateLimited } from '@/lib/rate-limit'
 export async function POST(req: Request) {
   try {
     const user = await requireUser()
-    if (isRateLimited(`extract:${user.id}`, user.id, { windowMs: 60_000, max: 20 })) {
+    if (await isRateLimited('extract', user.id, { windowMs: 60_000, max: 20 })) {
       return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
     }
 

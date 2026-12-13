@@ -47,6 +47,7 @@ export async function POST(req: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer: customerId,
+      client_reference_id: user.id,
       line_items: [{ price, quantity: 1 }],
       success_url: `${origin}/app/billing?success=1`,
       cancel_url: `${origin}/app/billing?canceled=1`,

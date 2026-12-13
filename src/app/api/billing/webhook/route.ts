@@ -26,15 +26,32 @@ export async function POST(req: Request) {
       metadata?: { user_id?: string; plan?: string }
       subscription?: string | null
       customer?: string | null
+      client_reference_id?: string | null
+      payment_status?: string | null
     }
-    const userId = session.metadata?.user_id
+    const userId = session.metadata?.user_id || session.client_reference_id || ''
     const plan = session.metadata?.plan === 'studio' ? 'studio' : 'solo'
-    if (userId) {
-      await sql(
-        `update users set plan = $2, stripe_subscription_id = $3, stripe_customer_id = coalesce($4, stripe_customer_id)
-         where id = $1`,
-        [userId, plan, session.subscription || null, session.customer || null],
+    const customerId =
+      typeof session.customer === 'string' ? session.customer : session.customer || null
+
+    if (userId && customerId) {
+      const rows = await sql<{ id: string; stripe_customer_id: string | null }>(
+        `select id, stripe_customer_id from users where id = $1`,
+        [userId],
       )
+      const user = rows[0]
+      // Upgrade only when the Stripe customer matches this user (set at checkout).
+      if (
+        user &&
+        user.stripe_customer_id &&
+        user.stripe_customer_id === customerId
+      ) {
+        await sql(
+          `update users set plan = $2, stripe_subscription_id = $3
+           where id = $1 and stripe_customer_id = $4`,
+          [userId, plan, session.subscription || null, customerId],
+        )
+      }
     }
   }
 

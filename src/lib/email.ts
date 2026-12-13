@@ -17,6 +17,12 @@ export type SendResult =
   | { ok: true; mocked: true; id: string }
   | { ok: false; error: string }
 
+function redactEmail(value: string): string {
+  const at = value.indexOf('@')
+  if (at <= 0) return '[redacted]'
+  return `*@${value.slice(at + 1)}`
+}
+
 export async function sendEmail(args: SendArgs): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim() ?? ''
   const from = process.env.EMAIL_FROM?.trim() || 'Invoice Copilot <onboarding@resend.dev>'
@@ -24,9 +30,9 @@ export async function sendEmail(args: SendArgs): Promise<SendResult> {
   if (!apiKey) {
     if (canMockEmail()) {
       console.info('[email:mock]', {
-        to: args.to,
-        subject: args.subject,
-        attachments: args.attachments?.map((a) => a.filename),
+        to: redactEmail(args.to),
+        subject_len: args.subject.length,
+        attachment_count: args.attachments?.length ?? 0,
       })
       return { ok: true, mocked: true, id: `mock_${Date.now()}` }
     }
