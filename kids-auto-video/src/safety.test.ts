@@ -4,9 +4,10 @@ import { wrapLines } from "./captions.js";
 import { isSafeTopic } from "./safety.js";
 import { classifyTopic } from "./visuals.js";
 
-test("rejects GTA / violence topics", () => {
+test("rejects GTA / violence / nightmare topics", () => {
   assert.equal(isSafeTopic("GTA violence test"), false);
   assert.equal(isSafeTopic("scary horror story"), false);
+  assert.equal(isSafeTopic("nightmare monster"), false);
   assert.equal(isSafeTopic("Mačička mňau"), true);
 });
 

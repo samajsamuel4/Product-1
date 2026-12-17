@@ -48,7 +48,8 @@ def expand_sentence(text: str, offset_hns: int, duration_hns: int) -> list[dict]
 async def synthesize(text: str, voice: str, out_audio: str, out_json: str) -> None:
     import edge_tts
 
-    communicate = edge_tts.Communicate(text, voice, rate="+5%", pitch="+5Hz")
+    # Calmer kids pacing (slightly slower, soft pitch)
+    communicate = edge_tts.Communicate(text, voice, rate="-5%", pitch="+2Hz")
     sentences: list[dict] = []
     words: list[dict] = []
 

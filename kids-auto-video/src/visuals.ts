@@ -14,7 +14,7 @@ export interface VisualTheme {
   /** Large glyph shown in illustration slot */
   heroGlyph: string;
   /** Bundled sticker under assets/illustrations */
-  illustration: "cat" | "bear" | "letter" | "number" | "star";
+  illustration: "cat" | "dog" | "bear" | "letter" | "number" | "star";
 }
 
 export function classifyTopic(topic: string): TopicKind {
@@ -110,8 +110,10 @@ export function themeForTopic(topic: string): VisualTheme {
     } else if (/medve|bär/.test(t)) {
       heroGlyph = "MEDO";
       illustration = "bear";
-    } else if (/ps|hund|pes/.test(t)) heroGlyph = "HAF";
-    else if (/krava|kuh/.test(t)) heroGlyph = "MU";
+    } else if (/ps|hund|pes/.test(t)) {
+      heroGlyph = "HAF";
+      illustration = "dog";
+    } else if (/krava|kuh/.test(t)) heroGlyph = "MU";
     else if (/zaj|hase/.test(t)) heroGlyph = "HOP";
     else if (/vtá|vogel/.test(t)) heroGlyph = "CIP";
   }

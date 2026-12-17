@@ -65,19 +65,19 @@ async function resolveFont(): Promise<string> {
   return candidates[1]!;
 }
 
-function circleOrb(
+function softOrb(
   label: string,
   color: string,
   size: number,
   duration: number,
+  alpha: number,
 ): string {
-  // Soft circular sticker blob as lavfi source
-  return `color=c=0x${color}:s=${size}x${size}:d=${duration.toFixed(3)}:r=30,format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(hypot(X-${size / 2},Y-${size / 2}),${size / 2 - 2}),0,90)'[${label}]`;
+  return `color=c=0x${color}:s=${size}x${size}:d=${duration.toFixed(3)}:r=30,format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(hypot(X-${size / 2},Y-${size / 2}),${size / 2 - 4}),0,${alpha})'[${label}]`;
 }
 
 /**
- * CapCut-like vertical short: neural-ready canvas with bouncing illustration,
- * floating orbs, caption plate, scene labels, karaoke ASS.
+ * CapCut-like vertical short with smoother motion:
+ * hue wash, drifting orbs, breathing sticker scale, caption plate, karaoke.
  */
 export async function renderMp4(opts: RenderOptions): Promise<string> {
   await mkdir(path.dirname(opts.outPath), { recursive: true });
@@ -97,27 +97,34 @@ export async function renderMp4(opts: RenderOptions): Promise<string> {
   const bg = opts.theme.bgColor;
   const accent = opts.theme.accentColor;
 
-  const sceneLabels = opts.scenes.slice(0, 5).map((s) => {
+  // Crossfade-ish scene labels: short fade windows via enable + alpha via border
+  const sceneLabels = opts.scenes.slice(0, 5).map((s, i) => {
     const label = escapeDrawtext(s.label);
-    return `drawtext=fontfile=${font}:text='${label}':fontsize=38:fontcolor=white@0.9:borderw=4:bordercolor=0x1a1a1a@0.55:x=(w-text_w)/2:y=1420:enable='between(t\\,${s.start.toFixed(2)}\\,${s.end.toFixed(2)})'`;
+    const start = s.start.toFixed(2);
+    const end = s.end.toFixed(2);
+    const y = 1410 + (i % 2) * 6; // tiny vertical variety
+    return `drawtext=fontfile=${font}:text='${label}':fontsize=40:fontcolor=white@0.92:borderw=5:bordercolor=0x1a1a1a@0.5:x=(w-text_w)/2:y=${y}:enable='between(t\\,${start}\\,${end})'`;
   });
 
   const filters: string[] = [
-    // 0: background color; 1: sticker; 2: audio; generated orbs in filter_complex
-    `[0:v]hue=h='10*sin(2*PI*t/7)':s=1.06,format=rgba[base]`,
-    circleOrb("orbA", accent, 320, duration),
-    circleOrb("orbB", "FFFFFF", 260, duration),
-    circleOrb("orbC", accent, 200, duration),
-    `[base][orbA]overlay=x='80+40*sin(2*PI*t/5)':y='300+30*cos(2*PI*t/4)':format=auto[b1]`,
-    `[b1][orbB]overlay=x='720+35*cos(2*PI*t/6)':y='420+40*sin(2*PI*t/5)':format=auto[b2]`,
-    `[b2][orbC]overlay=x='160+25*cos(2*PI*t/7)':y='1560+20*sin(2*PI*t/3)':format=auto[washed]`,
-    // Caption plate for Shorts readability
-    `[washed]drawbox=x=50:y=1460:w=980:h=300:color=black@0.38:t=fill[plated]`,
+    // Slow color breath
+    `[0:v]hue=h='8*sin(2*PI*t/8)':s=1.05,eq=brightness=0.02:saturation=1.08,format=rgba[base]`,
+    softOrb("orbA", accent, 360, duration, 70),
+    softOrb("orbB", "FFFFFF", 280, duration, 55),
+    softOrb("orbC", accent, 220, duration, 60),
+    softOrb("orbD", "FFFFFF", 180, duration, 45),
+    // Drift paths — slower, smoother CapCut energy
+    `[base][orbA]overlay=x='60+50*sin(2*PI*t/7)':y='260+40*cos(2*PI*t/6)':format=auto[b1]`,
+    `[b1][orbB]overlay=x='700+45*cos(2*PI*t/8)':y='380+35*sin(2*PI*t/5)':format=auto[b2]`,
+    `[b2][orbC]overlay=x='140+30*cos(2*PI*t/9)':y='1500+25*sin(2*PI*t/4)':format=auto[b3]`,
+    `[b3][orbD]overlay=x='820+20*sin(2*PI*t/5)':y='1280+30*cos(2*PI*t/7)':format=auto[washed]`,
+    // Soft vignette bars + caption plate
+    `[washed]drawbox=x=0:y=0:w=1080:h=90:color=black@0.10:t=fill,drawbox=x=40:y=1450:w=1000:h=320:color=black@0.40:t=fill[plated]`,
     // Badge + title
-    `[plated]drawbox=x=(w-260)/2:y=84:w=260:h=82:color=white@0.45:t=fill,drawtext=fontfile=${font}:text='${badge}':fontsize=52:fontcolor=white:borderw=5:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=98,drawtext=fontfile=${font}:text='${title}':fontsize=72:fontcolor=white:borderw=8:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=200[titled]`,
-    // Bouncing sticker illustration
-    `[1:v]format=rgba,scale=620:620:force_original_aspect_ratio=decrease[stk]`,
-    `[titled][stk]overlay=x=(W-w)/2:y='500+10*sin(2*PI*t/2)':format=auto[hero]`,
+    `[plated]drawbox=x=(w-280)/2:y=78:w=280:h=86:color=white@0.48:t=fill,drawtext=fontfile=${font}:text='${badge}':fontsize=54:fontcolor=white:borderw=5:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=94,drawtext=fontfile=${font}:text='${title}':fontsize=74:fontcolor=white:borderw=8:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=196[titled]`,
+    // Breathing sticker (scale pulse + float) — CapCut-like presence
+    `[1:v]format=rgba,scale=640:640:force_original_aspect_ratio=decrease,scale=w='640+28*sin(2*PI*t/2.4)':h='640+28*sin(2*PI*t/2.4)':eval=frame[stk]`,
+    `[titled][stk]overlay=x=(W-w)/2:y='470+14*sin(2*PI*t/2.8)':format=auto[hero]`,
   ];
 
   if (sceneLabels.length) {
