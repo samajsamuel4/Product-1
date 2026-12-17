@@ -18,6 +18,20 @@ export const seoFakturaZPdf: SeoPageContent = {
     'Editácia pred odoslaním',
     'Export PDF (QR platba, ak máš IBAN)',
   ],
+  faq: [
+    {
+      q: 'Aké PDF môžem nahrať?',
+      a: 'Bežné textové PDF alebo sken s čitateľným textom. Po extrakcii vždy skontroluj draft pred odoslaním.',
+    },
+    {
+      q: 'Je to zadarmo?',
+      a: 'Áno — free beta bez karty. Draft, PDF a e-mail klientovi sú súčasťou bety. Solo/Studio zapneme neskôr.',
+    },
+    {
+      q: 'Nahrádza to účtovníctvo?',
+      a: 'Nie. Je to úzky tool na rýchlu SK faktúru z PDF/textu, nie plné účtovníctvo.',
+    },
+  ],
   cta: 'Skúsiť zadarmo',
   related: [
     { href: '/fakturacia-freelancer', label: 'Fakturácia pre freelancera' },
@@ -37,9 +51,23 @@ export const seoFakturaciaFreelancer: SeoPageContent = {
     'Vstup → draft faktúry → PDF. Invoice Copilot je postavený pre SK/CZ freelancera, nie ako plné účtovníctvo.',
   bullets: [
     'Bez karty počas free bety',
-    'Draft vždy pred odoslaním',
+    'Draft → PDF → e-mail klientovi',
     'Zoznam faktúr so stavmi',
-    'Neskôr Solo od 9 € — teraz zadarmo',
+    'Solo/Studio neskôr — teraz bez limitu',
+  ],
+  faq: [
+    {
+      q: 'Pre koho je Invoice Copilot?',
+      a: 'Pre živnostníkov, freelancera a malé agentúry, čo chcú rýchlu SK faktúru bez ťažkého ERP.',
+    },
+    {
+      q: 'Musím platiť hneď?',
+      a: 'Nie. Free beta je bez karty. Platené Solo (9 €) a Studio (19 €) zapneme až neskôr.',
+    },
+    {
+      q: 'Funguje QR platba?',
+      a: 'Áno, EPC QR na PDF — keď v profile doplníš IBAN dodávateľa.',
+    },
   ],
   cta: 'Skúsiť zadarmo',
   related: [
@@ -61,8 +89,22 @@ export const seoFakturaZEmailu: SeoPageContent = {
   bullets: [
     'Paste textu z e-mailu',
     'Heuristická extrakcia polí',
-    'SK faktúra s DPH',
-    'CTA: registrácia zadarmo',
+    'SK faktúra s DPH a QR',
+    'Registrácia zadarmo, bez karty',
+  ],
+  faq: [
+    {
+      q: 'Ako z e-mailu urobím faktúru?',
+      a: 'Skopíruj relevantný text, vlož ho do appky, skontroluj draft a stiahni PDF alebo pošli klientovi.',
+    },
+    {
+      q: 'Funguje to aj bez napojenia na Gmail?',
+      a: 'Áno. Stačí vložiť text — nemusíš pripájať mailbox.',
+    },
+    {
+      q: 'Je e-mail klientovi súčasťou bety?',
+      a: 'Áno, počas free bety. V produkcii potrebuješ nastavený Resend; PDF môžeš stiahnuť vždy.',
+    },
   ],
   cta: 'Skúsiť zadarmo',
   related: [
