@@ -12,7 +12,11 @@ export function classifyTopic(topic: string): TopicKind {
   const t = topic.toLowerCase();
   if (/písmeno|abeced|buchstabe|alphabet|letter/.test(t)) return "abeceda";
   if (/číslo|počít|zahl|zählen|number|count/.test(t)) return "cisla";
-  if (/mačk|psík|krava|zajac|vták|zviera|katze|hund|kuh|hase|vogel|tier|medveď|bär/.test(t))
+  if (
+    /mačk|ps[ií]k|krava|zajac|vtá[kc]|zviera|katze|hund|kuh|hase|vogel|tier|medve[dď]|bär|hús|hus|kura|koza/.test(
+      t,
+    )
+  )
     return "zvierata";
   return "rozpravka";
 }
