@@ -242,3 +242,42 @@ label.field select {
   padding: 0.65rem 0.85rem;
   margin-bottom: 1rem;
 }
+
+.btn-sm {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.9rem;
+}
+
+.onboard-steps {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.onboard-steps li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.95rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.onboard-steps li:first-child {
+  border-top: 0;
+  padding-top: 0.35rem;
+}
+
+.onboard-steps li.done strong::after {
+  content: ' ✓';
+  color: #1b7f3a;
+  font-weight: 600;
+}
+
+.onboard-steps p {
+  margin: 0.2rem 0 0;
+}
