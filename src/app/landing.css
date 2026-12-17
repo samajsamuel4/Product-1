@@ -578,6 +578,44 @@ section.block {
   color: #b42318;
 }
 
+/* SEO FAQ + convert */
+.seo-faq {
+  margin: 2rem 0 0;
+  padding: 0;
+  max-width: 40rem;
+}
+
+.seo-faq-item {
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.seo-faq-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.seo-faq-item dt {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.seo-faq-item dd {
+  margin: 0.4rem 0 0;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.seo-convert {
+  text-align: center;
+}
+
+.seo-convert .section-title {
+  margin-inline: auto;
+}
+
 /* Footer */
 .footer {
   padding: 2rem 0 3rem;
