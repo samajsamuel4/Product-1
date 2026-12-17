@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { fmtSkDate, isPastDue } from '@/lib/due'
 import '../../../app.css'
 
 type Invoice = {
@@ -103,13 +104,18 @@ export default function InvoiceDetailPage() {
 
   if (!invoice) return <p className="muted">Načítavam…</p>
 
+  const pastDue =
+    invoice.status === 'overdue' ||
+    isPastDue({ due_date: invoice.due_date, status: invoice.status })
+
   return (
     <div>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: '1rem' }}>
         <div>
           <h1 className="app-h1">Faktúra {invoice.number}</h1>
           <p className="muted">
-            Stav: <span className={`badge ${invoice.status}`}>{invoice.status}</span>
+            Stav: <span className={`badge ${pastDue && invoice.status !== 'paid' ? 'overdue' : invoice.status}`}>{invoice.status}</span>
+            {invoice.due_date ? ` · splatnosť ${fmtSkDate(invoice.due_date)}` : ''}
           </p>
         </div>
         <div className="row">
@@ -126,6 +132,13 @@ export default function InvoiceDetailPage() {
           )}
         </div>
       </div>
+
+      {pastDue && invoice.status !== 'paid' && (
+        <p className="sample-banner" style={{ marginBottom: '1rem', color: '#b42318' }}>
+          Po splatnosti ({fmtSkDate(invoice.due_date)}). PDF bude mať označenie OVERDUE. Po úhrade
+          kliknite „Označiť paid“.
+        </p>
+      )}
 
       <form className="panel" onSubmit={save}>
         {msg && <p className="ok">{msg}</p>}

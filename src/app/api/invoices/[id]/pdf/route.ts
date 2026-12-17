@@ -24,11 +24,13 @@ export async function GET(_req: Request, ctx: Ctx) {
     const invoice = await getInvoice(user.id, id)
     if (!invoice) return new Response('Not found', { status: 404 })
     const pdf = await buildInvoicePdf(invoice, user)
+    const safeNumber = invoice.number.replace(/[^\w.-]+/g, '_')
     return new Response(new Uint8Array(pdf), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="faktura-${invoice.number}.pdf"`,
+        'Content-Disposition': `attachment; filename="faktura-${safeNumber}.pdf"`,
         'Cache-Control': 'private, no-store',
+        'X-Invoice-Status': invoice.status,
       },
     })
   } catch (e) {
