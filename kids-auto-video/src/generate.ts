@@ -66,7 +66,8 @@ export async function generateVideo(
   const script = buildScript(opts.topic, lang);
   const tts = await synthesizeSpeech(script, workDir);
 
-  const groups = buildKaraokeGroups(tts.words, 3);
+  // 2-word chunks = snappier kinetic Shorts captions
+  const groups = buildKaraokeGroups(tts.words, 2);
   const fallbackGroups = buildKaraokeGroups(
     buildCues(script, tts.durationSeconds).flatMap((c) => {
       const parts = c.text.split(/\s+/).filter(Boolean);
@@ -77,7 +78,7 @@ export async function generateVideo(
         end: c.start + (i + 1) * span,
       }));
     }),
-    3,
+    2,
   );
 
   const assPath = await writeKaraokeAss(

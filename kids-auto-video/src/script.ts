@@ -8,7 +8,15 @@ export interface ScriptLine {
    * Story beat for 3D robot drama + viral Shorts pacing.
    * hook → setup → conflict → resolve → outro
    */
-  beat?: "hook" | "setup" | "conflict" | "resolve" | "outro" | "reveal" | "play" | "repeat";
+  beat?:
+    | "hook"
+    | "setup"
+    | "conflict"
+    | "resolve"
+    | "outro"
+    | "reveal"
+    | "play"
+    | "repeat";
 }
 
 export interface VideoScript {
@@ -24,8 +32,9 @@ export interface VideoScript {
 
 function estimateSeconds(text: string, lang: Lang): number {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
-  const wpm = lang === "sk" ? 125 : 130;
-  return Math.max(1.15, (words / wpm) * 60 + 0.3);
+  // Tighter Shorts pacing — punchy, still clear for kids
+  const wpm = lang === "sk" ? 138 : 142;
+  return Math.max(0.95, (words / wpm) * 60 + 0.18);
 }
 
 function line(
@@ -38,12 +47,12 @@ function line(
 
 function heroFromTopic(topic: string): string {
   const t = topic.trim();
-  // Prefer an explicit name after "Robot …" (e.g. "Robot Beep …" → Beep)
   const named = t.match(
     /robo(?:t)?\s+([A-Za-zÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽÄÖÜäöüß][\wÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽäöüß-]{1,16})/i,
   );
   if (named?.[1] && !/^robo/i.test(named[1])) return named[1];
   if (/beep|bíp|bip/i.test(t)) return "Beep";
+  if (/zip|zíp/i.test(t)) return "Zip";
   return "Beep";
 }
 
@@ -60,6 +69,7 @@ function skRobotStory(topic: string): {
   const lang: Lang = "sk";
   const hero = heroFromTopic(topic);
   const title = topic.trim() || `${hero} zachraňuje deň`;
+  const lower = topic.toLowerCase();
 
   if (/písmeno|abeced|letter|buchstabe/i.test(topic)) {
     const letter =
@@ -73,11 +83,11 @@ function skRobotStory(topic: string): {
       heroName: hero,
       hookText: `POZOR!`,
       lines: [
-        line(`Robot ${hero} hľadá písmeno ${letter}!`, lang, "hook"),
-        line(`${hero} veselo skúma svet.`, lang, "setup"),
-        line(`Och nie! Písmeno ${letter} zmizlo v tme!`, lang, "conflict"),
-        line(`Spoločne kričíme ${letter}! ${letter}! A je späť!`, lang, "resolve"),
-        line(`${hero} vyhral! Ešte raz!`, lang, "outro"),
+        line(`${hero} hľadá ${letter}!`, lang, "hook"),
+        line(`${hero} svieti a hľadá.`, lang, "setup"),
+        line(`${letter} zmizlo! Pomôž!`, lang, "conflict"),
+        line(`${letter}! ${letter}! Áno!`, lang, "resolve"),
+        line(`Výhra! Ešte raz!`, lang, "outro"),
       ],
     };
   }
@@ -88,26 +98,58 @@ function skRobotStory(topic: string): {
       heroName: hero,
       hookText: `POZOR!`,
       lines: [
-        line(`Robot ${hero} musí počítať do päť!`, lang, "hook"),
-        line(`${hero} nastavuje turbo počítadlo.`, lang, "setup"),
-        line(`Batéria klesá! Čísla miznú!`, lang, "conflict"),
-        line(`Jedna! Dva! Tri! Štyri! Päť! Záchrana!`, lang, "resolve"),
-        line(`${hero} žiari! Počítame znova!`, lang, "outro"),
+        line(`${hero} počíta do päť!`, lang, "hook"),
+        line(`Turbo počítadlo beží.`, lang, "setup"),
+        line(`Batéria mizne! Rýchlo!`, lang, "conflict"),
+        line(`Jedna! Dva! Tri! Štyri! Päť!`, lang, "resolve"),
+        line(`Záchrana! Ešte raz!`, lang, "outro"),
       ],
     };
   }
 
-  // Default + animal topics become robot rescue adventures (no “who is it?”)
+  // Episode: lost star
+  if (/hviezd|stern|star/i.test(lower)) {
+    return {
+      title,
+      heroName: hero,
+      hookText: `POZOR!`,
+      lines: [
+        line(`${hero} stratil hviezdu!`, lang, "hook"),
+        line(`Hľadá ju vo vesmíre.`, lang, "setup"),
+        line(`Temný kameň ju kryje!`, lang, "conflict"),
+        line(`BEEP! Kameň puká! Hviezda žiari!`, lang, "resolve"),
+        line(`Tancujeme! Ešte raz!`, lang, "outro"),
+      ],
+    };
+  }
+
+  // Episode: bridge / path
+  if (/most|cest|bridge|weg|dráha|bahn/i.test(lower)) {
+    return {
+      title,
+      heroName: hero,
+      hookText: `POZOR!`,
+      lines: [
+        line(`${hero} potrebuje most!`, lang, "hook"),
+        line(`Stavia svetelnú dráhu.`, lang, "setup"),
+        line(`Most padá! Drž sa!`, lang, "conflict"),
+        line(`Spoločne! BEEP! Most drží!`, lang, "resolve"),
+        line(`Prešli sme! Ešte raz!`, lang, "outro"),
+      ],
+    };
+  }
+
+  // Default rescue adventure
   return {
     title,
     heroName: hero,
     hookText: `POZOR!`,
     lines: [
-      line(`Robot ${hero} je v nebezpečenstve!`, lang, "hook"),
-      line(`${hero} cestuje vesmírnou dráhou.`, lang, "setup"),
-      line(`Náhle! Temný kameň blokuje cestu!`, lang, "conflict"),
-      line(`Spoločne kričíme BEEP! ${hero} prelomí kameň!`, lang, "resolve"),
-      line(`Výhra! ${hero} tancuje! Ešte raz!`, lang, "outro"),
+      line(`${hero} je v nebezpečenstve!`, lang, "hook"),
+      line(`Letí po svetelnej dráhe.`, lang, "setup"),
+      line(`Kameň blokuje cestu!`, lang, "conflict"),
+      line(`BEEP! ${hero} ho prelomí!`, lang, "resolve"),
+      line(`Výhra! Ešte raz!`, lang, "outro"),
     ],
   };
 }
@@ -121,6 +163,7 @@ function deRobotStory(topic: string): {
   const lang: Lang = "de";
   const hero = heroFromTopic(topic);
   const title = topic.trim() || `${hero} rettet den Tag`;
+  const lower = topic.toLowerCase();
 
   if (/buchstabe|alphabet|písmeno/i.test(topic)) {
     const letter =
@@ -130,11 +173,11 @@ function deRobotStory(topic: string): {
       heroName: hero,
       hookText: `ACHTUNG!`,
       lines: [
-        line(`Robot ${hero} sucht den Buchstaben ${letter}!`, lang, "hook"),
-        line(`${hero} erkundet fröhlich die Welt.`, lang, "setup"),
-        line(`Oh nein! Buchstabe ${letter} ist weg!`, lang, "conflict"),
-        line(`Zusammen rufen wir ${letter}! ${letter}! Er ist zurück!`, lang, "resolve"),
-        line(`${hero} hat gewonnen! Nochmal!`, lang, "outro"),
+        line(`${hero} sucht ${letter}!`, lang, "hook"),
+        line(`${hero} leuchtet und sucht.`, lang, "setup"),
+        line(`${letter} ist weg! Hilf mit!`, lang, "conflict"),
+        line(`${letter}! ${letter}! Ja!`, lang, "resolve"),
+        line(`Sieg! Nochmal!`, lang, "outro"),
       ],
     };
   }
@@ -145,11 +188,41 @@ function deRobotStory(topic: string): {
       heroName: hero,
       hookText: `ACHTUNG!`,
       lines: [
-        line(`Robot ${hero} muss bis fünf zählen!`, lang, "hook"),
-        line(`${hero} startet den Turbo-Zähler.`, lang, "setup"),
-        line(`Akku leer! Die Zahlen verschwinden!`, lang, "conflict"),
-        line(`Eins! Zwei! Drei! Vier! Fünf! Gerettet!`, lang, "resolve"),
-        line(`${hero} leuchtet! Noch einmal zählen!`, lang, "outro"),
+        line(`${hero} zählt bis fünf!`, lang, "hook"),
+        line(`Turbo-Zähler läuft.`, lang, "setup"),
+        line(`Akku leer! Schnell!`, lang, "conflict"),
+        line(`Eins! Zwei! Drei! Vier! Fünf!`, lang, "resolve"),
+        line(`Gerettet! Nochmal!`, lang, "outro"),
+      ],
+    };
+  }
+
+  if (/stern|hviezd|star/i.test(lower)) {
+    return {
+      title,
+      heroName: hero,
+      hookText: `ACHTUNG!`,
+      lines: [
+        line(`${hero} verlor den Stern!`, lang, "hook"),
+        line(`Er sucht im Weltall.`, lang, "setup"),
+        line(`Ein dunkler Stein deckt ihn!`, lang, "conflict"),
+        line(`BEEP! Stein bricht! Stern leuchtet!`, lang, "resolve"),
+        line(`Tanzen! Nochmal!`, lang, "outro"),
+      ],
+    };
+  }
+
+  if (/brücke|weg|most|cest|bridge|bahn/i.test(lower)) {
+    return {
+      title,
+      heroName: hero,
+      hookText: `ACHTUNG!`,
+      lines: [
+        line(`${hero} braucht eine Brücke!`, lang, "hook"),
+        line(`Er baut eine Lichtbahn.`, lang, "setup"),
+        line(`Die Brücke fällt! Halt fest!`, lang, "conflict"),
+        line(`Zusammen! BEEP! Brücke hält!`, lang, "resolve"),
+        line(`Geschafft! Nochmal!`, lang, "outro"),
       ],
     };
   }
@@ -159,11 +232,11 @@ function deRobotStory(topic: string): {
     heroName: hero,
     hookText: `ACHTUNG!`,
     lines: [
-      line(`Robot ${hero} ist in Gefahr!`, lang, "hook"),
-      line(`${hero} fliegt auf der Weltraumbahn.`, lang, "setup"),
-      line(`Plötzlich! Ein dunkler Stein blockiert den Weg!`, lang, "conflict"),
-      line(`Zusammen rufen wir BEEP! ${hero} sprengt den Stein!`, lang, "resolve"),
-      line(`Sieg! ${hero} tanzt! Nochmal!`, lang, "outro"),
+      line(`${hero} ist in Gefahr!`, lang, "hook"),
+      line(`Er fliegt auf der Lichtbahn.`, lang, "setup"),
+      line(`Ein Stein blockiert den Weg!`, lang, "conflict"),
+      line(`BEEP! ${hero} sprengt ihn!`, lang, "resolve"),
+      line(`Sieg! Nochmal!`, lang, "outro"),
     ],
   };
 }

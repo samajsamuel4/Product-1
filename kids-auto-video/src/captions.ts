@@ -130,18 +130,18 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Hook,${fontName},180,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,20,0,8,30,30,60,1
-Style: Karaoke,${fontName},118,&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,18,0,2,40,40,180,1
+Style: Hook,${fontName},200,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,22,0,8,24,24,40,1
+Style: Karaoke,${fontName},124,&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,18,0,2,36,36,160,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
 
   const events: string[] = [];
-  // First-second hook — giant centered pop over 3D robot
+  // First-second hook — giant squash/stretch pop over 3D robot
   const hook = escapeAss(hookText.slice(0, 12));
   events.push(
-    `Dialogue: 1,0:00:00.00,0:00:01.15,Hook,,0,0,0,,{\\fad(30,90)\\t(0,140,\\fscx135\\fscy135)\\t(140,320,\\fscx95\\fscy105)\\t(320,500,\\fscx110\\fscy110)}${hook}`,
+    `Dialogue: 1,0:00:00.00,0:00:00.95,Hook,,0,0,0,,{\\fad(20,70)\\t(0,110,\\fscx145\\fscy145)\\t(110,260,\\fscx92\\fscy108)\\t(260,420,\\fscx118\\fscy118)}${hook}`,
   );
 
   for (const g of groups) {

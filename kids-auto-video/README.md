@@ -57,6 +57,13 @@ Output:
 ```bash
 npm run generate -- --slug robot-story --lang sk "Robot Beep zachraňuje deň"
 npm run generate -- --lang de "Robot Beep rettet den Tag"
+npm run generate -- --slug robot-story-ep2 "Robot Beep a stratená hviezda"
+```
+
+Batch robot episodes:
+
+```bash
+npm run batch -- --preset robot --lang sk
 ```
 
 ## How 3D render works
