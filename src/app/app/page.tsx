@@ -14,7 +14,7 @@ export default async function InvoicesPage() {
         <div>
           <h1 className="app-h1">Faktúry</h1>
           <p className="muted">
-            Free beta · draft → odoslané → zaplatené / po splatnosti
+            Free beta (bez karty) · draft → PDF / e-mail → zaplatené
           </p>
         </div>
         <Link className="btn btn-primary" href="/app/new">

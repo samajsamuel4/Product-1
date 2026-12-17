@@ -49,7 +49,8 @@ export default function SettingsPage() {
     <div>
       <h1 className="app-h1">Profil dodávateľa</h1>
       <p className="muted" style={{ marginBottom: '1rem' }}>
-        Účet: {me.email} · plán {me.plan}
+        Účet: {me.email} · free beta
+        {me.plan && me.plan !== 'trial' && me.plan !== 'beta' ? ` (${me.plan})` : ''}
       </p>
       <form className="panel stack" onSubmit={onSubmit}>
         <label className="field">
