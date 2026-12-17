@@ -2,6 +2,12 @@
 
 import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  confidenceMessage,
+  draftReviewHints,
+  extractErrorMessage,
+  type Confidence,
+} from '@/lib/extract-ux'
 import '../../app.css'
 
 type Line = { description: string; qty: number; unit_price: number }
@@ -28,11 +34,15 @@ export default function NewInvoicePage() {
   const [lines, setLines] = useState<Line[]>([{ description: '', qty: 1, unit_price: 0 }])
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+  const [hints, setHints] = useState<string[]>([])
+  const [confidence, setConfidence] = useState<Confidence | null>(null)
   const [loading, setLoading] = useState(false)
 
   async function extract() {
     setErr('')
     setMsg('')
+    setHints([])
+    setConfidence(null)
     setLoading(true)
     try {
       let res: Response
@@ -50,7 +60,7 @@ export default function NewInvoicePage() {
       }
       const data = await res.json()
       if (!res.ok) {
-        setErr('Extrakcia zlyhala.')
+        setErr(extractErrorMessage(data.error))
         return
       }
       const d = data.draft
@@ -63,9 +73,13 @@ export default function NewInvoicePage() {
       setNotes(d.notes || '')
       setLines(d.line_items?.length ? d.line_items : lines)
       if (data.source_text) setSource(data.source_text)
-      setMsg(`Draft pripravený (${d.confidence} confidence). Skontrolujte pred odoslaním.`)
+      const level = (d.confidence === 'high' || d.confidence === 'medium' ? d.confidence : 'low') as Confidence
+      const copy = confidenceMessage(level)
+      setConfidence(level)
+      setHints(draftReviewHints(d))
+      setMsg(`${copy.title}. ${copy.tip}`)
     } catch {
-      setErr('Extrakcia zlyhala.')
+      setErr(extractErrorMessage(undefined))
     } finally {
       setLoading(false)
     }
@@ -119,8 +133,8 @@ export default function NewInvoicePage() {
 
       <div className="panel">
         <p className="sample-banner">
-          Sample data mode: bez Resend/Stripe secretov ide e-mail a platby do mocku. PDF export funguje
-          lokálne.
+          Tip: prázdne pole textu použije sample Studio Nova. Po extrakcii vždy skontrolujte draft —
+          istota je heuristická, nie účtovný audit.
         </p>
         <div className="grid-2">
           <label className="field" style={{ gridColumn: '1 / -1' }}>
@@ -144,12 +158,32 @@ export default function NewInvoicePage() {
             <button type="button" className="btn btn-ghost" onClick={extract} disabled={loading}>
               Extrahovať draft
             </button>
+            {!source.trim() && !file && (
+              <span className="muted" style={{ fontSize: '0.85rem' }}>
+                Bez vstupu → sample text
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       <form className="panel" onSubmit={onSave}>
+        {confidence && (
+          <p className="muted" style={{ marginBottom: '0.5rem' }}>
+            Istota:{' '}
+            <span className={`badge ${confidence === 'high' ? 'paid' : confidence === 'medium' ? 'sent' : 'draft'}`}>
+              {confidence === 'high' ? 'vysoká' : confidence === 'medium' ? 'stredná' : 'nízka'}
+            </span>
+          </p>
+        )}
         {msg && <p className="ok">{msg}</p>}
+        {hints.length > 0 && (
+          <ul className="sample-banner" style={{ marginTop: '0.5rem', paddingLeft: '1.25rem' }}>
+            {hints.map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
+        )}
         {err && <p className="err">{err}</p>}
         <div className="grid-2">
           <label className="field">
