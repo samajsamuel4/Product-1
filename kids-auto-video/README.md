@@ -1,10 +1,18 @@
 # kids-auto-video
 
-Kids short-form auto-video for Slovak / DE–SK friendly topics: **rozprávky, abeceda, čísla, zvieratá**.
+Kids short-form auto-video for Slovak / DE–SK topics: **rozprávky, abeceda, čísla, zvieratá**.
 
-Pipeline: **topic → safe script → TTS → captions → vertical MP4** → optional upload hook.
+Pipeline: **topic → safe script → neural TTS → karaoke captions → CapCut-style vertical MP4** → optional upload hook.
 
 Safe kids content only. No scary/violent themes. No Rockstar / GTA IP.
+
+## Quality bar
+
+Shorts should look like CapCut / InVideo kids content — not a flat color slide with robotic speech:
+
+- **TTS:** Microsoft Edge neural voices via `edge-tts` (free, no API key) by default
+- **Visuals:** animated wash, floating orbs, illustration panel, big Fredoka type, scene labels
+- **Captions:** modern Shorts karaoke (chunked words + yellow highlight on the active word)
 
 ## Requirements
 
@@ -12,26 +20,25 @@ Safe kids content only. No scary/violent themes. No Rockstar / GTA IP.
 |------|-----|
 | **Node.js 20+** | CLI |
 | **FFmpeg** (+ ffprobe) | Render 1080×1920 MP4 |
-| **espeak-ng** | Offline TTS (default, **no API key**) |
+| **Python 3 + `edge-tts`** | Default neural TTS |
+| **espeak-ng** | Offline TTS fallback |
 
 ```bash
 # Debian/Ubuntu
-sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core python3-pip
+pip3 install --user edge-tts
 ```
 
-### Optional env
+### TTS providers
 
-Copy `.env.example` → `.env`:
+| Provider | Cost | Env | Notes |
+|----------|------|-----|--------|
+| **edge** (default) | Free | `TTS_PROVIDER=edge` | Neural SK/DE voices, no key |
+| **espeak** | Free / offline | `TTS_PROVIDER=espeak` | Robotic; emergency fallback |
+| **openai** | Paid | `TTS_PROVIDER=openai` + `OPENAI_API_KEY` | Highest polish if you have a key |
+| **ElevenLabs** | Paid | — | Not wired; use webhook or add later |
 
-| Variable | Default | Notes |
-|----------|---------|--------|
-| `TTS_PROVIDER` | `espeak` | `espeak` (offline) or `openai` |
-| `OPENAI_API_KEY` | — | Only if `TTS_PROVIDER=openai` |
-| `OPENAI_TTS_VOICE` | `nova` | OpenAI voice |
-| `OPENAI_TTS_MODEL` | `gpt-4o-mini-tts` | OpenAI model |
-| `DEFAULT_LANG` | `sk` | `sk` \| `de` |
-| `UPLOAD_HOOK_URL` | — | POST JSON + base64 MP4 after each render |
-| `UPLOAD_HOOK_TOKEN` | — | Optional `Authorization: Bearer …` |
+Optional voice override: `EDGE_TTS_VOICE=sk-SK-ViktoriaNeural` (or `de-DE-TanjaNeural`).
 
 ## Quick start — one video
 
@@ -42,63 +49,25 @@ npm run generate -- "Mačička mňau"
 
 Output:
 
-- `out/<timestamp>-macicka-mnau.mp4` — vertical short
-- `out/<timestamp>-macicka-mnau.srt` — captions
-
-German:
+- `out/<slug>.mp4` — vertical CapCut-style short
+- `out/<slug>.srt` — captions
 
 ```bash
+npm run generate -- --slug after-edge --lang sk "Mačička mňau"
 npm run generate -- --lang de "Die Katze miaut"
 ```
 
-## Batch
+## Batch / daily
 
 ```bash
-# Built-in preset (abeceda | cisla | zvierata | rozpravka | all)
 npm run batch -- --preset zvierata --lang sk
-
-# From a file (one topic per line, # comments ok)
-npm run batch -- --file topics.example.txt --continue-on-error
-
-# Comma list
-npm run batch -- --topics "Počítame od 1 do 5,Písmeno A ako auto"
-```
-
-List presets:
-
-```bash
-npx tsx src/cli.ts presets
-```
-
-## Upload hook
-
-Set `UPLOAD_HOOK_URL` to any HTTPS endpoint (n8n, Zapier, your API). After each successful MP4 the CLI POSTs JSON:
-
-```json
-{
-  "topic": "...",
-  "title": "...",
-  "lang": "sk",
-  "fileName": "...mp4",
-  "bytes": 12345,
-  "fileBase64": "...",
-  "generatedAt": "..."
-}
-```
-
-YouTube Data API upload is a natural next step on top of this hook.
-
-## Daily cron
-
-```bash
 chmod +x scripts/daily.sh
-# crontab example — all presets, Slovak:
 # 0 7 * * * KIDS_VIDEO_PRESET=all /path/to/kids-auto-video/scripts/daily.sh
 ```
 
-## YouTube
+## Upload / YouTube
 
-Use `UPLOAD_HOOK_URL` (n8n/Zapier → YouTube) today. Native OAuth upload is stubbed in `src/youtube.ts` (`YOUTUBE_CLIENT_ID` + `YOUTUBE_REFRESH_TOKEN`) for a follow-up.
+Set `UPLOAD_HOOK_URL` for a webhook (n8n → YouTube). Native OAuth stub: `src/youtube.ts`.
 
 ## Safety
 
@@ -107,3 +76,4 @@ Topics matching violence / horror / adult / GTA–Rockstar patterns are rejected
 ## License
 
 ISC — original kids educational content; you own generated outputs.
+Fredoka font: SIL Open Font License (bundled under `assets/fonts/`).

@@ -20,6 +20,7 @@ program
   .argument("<topic>", "Topic, e.g. \"Mačička mňau\" or \"Počítame od 1 do 5\"")
   .option("-l, --lang <lang>", "sk | de", "sk")
   .option("-o, --out <dir>", "Output directory", "out")
+  .option("--slug <slug>", "Output filename slug (optional)")
   .option("--keep-work", "Keep intermediate WAV/ASS files", false)
   .option("--no-upload", "Skip UPLOAD_HOOK_URL even if set")
   .action(async (topic: string, opts) => {
@@ -28,6 +29,7 @@ program
       topic,
       lang,
       outDir: opts.out,
+      slug: opts.slug,
       keepWork: Boolean(opts.keepWork),
       upload: opts.upload !== false,
     });
