@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getCurrentUser } from '@/lib/auth'
 import { listInvoices, computeTotals } from '@/lib/invoice'
+import { statusLabel } from '@/lib/status-label'
 import '../app.css'
 
 export default async function InvoicesPage() {
@@ -50,7 +51,7 @@ export default async function InvoicesPage() {
                       {t.gross.toFixed(2)} {inv.currency}
                     </td>
                     <td>
-                      <span className={`badge ${inv.status}`}>{inv.status}</span>
+                      <span className={`badge ${inv.status}`}>{statusLabel(inv.status)}</span>
                     </td>
                   </tr>
                 )

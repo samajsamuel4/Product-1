@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { statusLabel } from '@/lib/status-label'
 import '../../../app.css'
 
 type Invoice = {
@@ -109,7 +110,8 @@ export default function InvoiceDetailPage() {
         <div>
           <h1 className="app-h1">Faktúra {invoice.number}</h1>
           <p className="muted">
-            Stav: <span className={`badge ${invoice.status}`}>{invoice.status}</span>
+            Stav:{' '}
+            <span className={`badge ${invoice.status}`}>{statusLabel(invoice.status)}</span>
           </p>
         </div>
         <div className="row">
@@ -121,7 +123,7 @@ export default function InvoiceDetailPage() {
           </button>
           {invoice.status !== 'paid' && (
             <button className="btn btn-ghost" type="button" onClick={markPaid} disabled={loading}>
-              Označiť paid
+              Označiť zaplatené
             </button>
           )}
         </div>
