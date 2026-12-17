@@ -1,0 +1,32 @@
+{
+  "name": "kids-auto-video",
+  "version": "0.1.0",
+  "description": "Kids short-form auto-video (SK/DE): topic → script → TTS → captions → MP4",
+  "main": "dist/cli.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "dev": "tsx src/cli.ts",
+    "generate": "tsx src/cli.ts generate",
+    "batch": "tsx src/cli.ts batch",
+    "presets": "tsx src/cli.ts presets",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/**/*.test.ts"
+  },
+  "keywords": ["kids", "video", "ffmpeg", "tts", "slovak", "shorts"],
+  "author": "Samuel Šamaj",
+  "license": "ISC",
+  "type": "module",
+  "bin": {
+    "kids-video": "./dist/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "dotenv": "^18.0.10"
+  }
+}
