@@ -1,6 +1,6 @@
 {
   "name": "kids-auto-video",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Kids short-form auto-video (SK/DE): topic → script → TTS → captions → MP4",
   "main": "dist/cli.js",
   "scripts": {
