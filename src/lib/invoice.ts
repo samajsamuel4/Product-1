@@ -159,6 +159,12 @@ export async function listInvoices(userId: string): Promise<Invoice[]> {
 }
 
 export async function getInvoice(userId: string, id: string): Promise<Invoice | null> {
+  // Same overdue flip as list — PDF/detail must see current status.
+  await sql(
+    `update invoices set status = 'overdue', updated_at = now()
+     where user_id = $1 and id = $2 and status = 'sent' and due_date < current_date`,
+    [userId, id],
+  )
   const rows = await sql(`select * from invoices where id = $1 and user_id = $2`, [id, userId])
   const row = rows[0]
   return row ? mapRow(row as Record<string, unknown>) : null

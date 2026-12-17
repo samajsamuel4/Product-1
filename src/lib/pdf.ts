@@ -3,15 +3,14 @@ import QRCode from 'qrcode'
 import type { Invoice } from './invoice'
 import { computeTotals } from './invoice'
 import type { User } from './auth'
+import { fmtSkDate, isPastDue } from './due'
 
 function money(n: number, currency = 'EUR'): string {
   return `${n.toFixed(2).replace('.', ',')} ${currency}`
 }
 
 function fmtDate(iso: string): string {
-  const [y, m, d] = iso.slice(0, 10).split('-')
-  if (!y || !m || !d) return iso
-  return `${d}. ${m}. ${y}`
+  return fmtSkDate(iso)
 }
 
 /** Minimal EPC QR (SEPA Credit Transfer) — works with most EU banking apps. */
@@ -68,12 +67,21 @@ export async function buildInvoicePdf(invoice: Invoice, seller: User): Promise<B
     doc.on('error', reject)
   })
 
+  const pastDue =
+    invoice.status === 'overdue' ||
+    isPastDue({ due_date: invoice.due_date, status: invoice.status })
+
   doc.fillColor('#1d1d1f')
   doc.fontSize(22).text('FAKTÚRA / INVOICE', { align: 'left' })
   doc.moveDown(0.3)
   doc.fontSize(11).fillColor('#6e6e73').text(`Číslo / Number: ${invoice.number}`)
   doc.text(`Dátum vystavenia / Issue: ${fmtDate(invoice.issue_date)}`)
   doc.text(`Splatnosť / Due: ${fmtDate(invoice.due_date)}`)
+  if (pastDue) {
+    doc.moveDown(0.35)
+    doc.fontSize(12).fillColor('#b42318').text('PO SPLATNOSTI / OVERDUE', { align: 'left' })
+    doc.fontSize(9).fillColor('#6e6e73').text('Prosím uhradte čo najskôr / Please pay as soon as possible.')
+  }
   doc.moveDown()
 
   doc.fillColor('#1d1d1f').fontSize(12).text('Dodávateľ / Supplier', { underline: true })
