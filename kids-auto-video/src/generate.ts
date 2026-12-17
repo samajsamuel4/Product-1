@@ -7,6 +7,7 @@ import { assertSafeTopic } from "./safety.js";
 import { buildScript } from "./script.js";
 import { synthesizeSpeech } from "./tts.js";
 import { maybeUploadHook } from "./upload.js";
+import { themeForTopic } from "./visuals.js";
 
 export interface GenerateOptions {
   topic: string;
@@ -40,8 +41,6 @@ function slugify(input: string): string {
     .slice(0, 48) || "video";
 }
 
-const BG_PALETTE = ["FF8C42", "4ECDC4", "FF6B9D", "7BDFF2", "F7B801", "9B5DE5"];
-
 export async function generateVideo(
   opts: GenerateOptions,
 ): Promise<GenerateResult> {
@@ -55,6 +54,7 @@ export async function generateVideo(
   await mkdir(workDir, { recursive: true });
   await mkdir(outDir, { recursive: true });
 
+  const theme = themeForTopic(opts.topic);
   const script = buildScript(opts.topic, lang);
   const tts = await synthesizeSpeech(script, workDir);
   const cues = buildCues(script, tts.durationSeconds);
@@ -62,14 +62,14 @@ export async function generateVideo(
   const finalSrt = path.join(outDir, `${slug}.srt`);
   await writeSrt(cues, finalSrt);
 
-  const bgColor = BG_PALETTE[Math.abs(hash(opts.topic)) % BG_PALETTE.length]!;
   await renderMp4({
     audioPath: tts.audioPath,
     assPath,
     title: script.title,
     durationSeconds: tts.durationSeconds,
     outPath: mp4Path,
-    bgColor,
+    bgColor: theme.bgColor,
+    badge: theme.badge,
   });
 
   let upload: GenerateResult["upload"] = { skipped: true };
@@ -99,8 +99,3 @@ export async function generateVideo(
   };
 }
 
-function hash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-  return h;
-}

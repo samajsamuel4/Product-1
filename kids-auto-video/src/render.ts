@@ -10,6 +10,8 @@ export interface RenderOptions {
   outPath: string;
   /** Hex without # */
   bgColor?: string;
+  /** Short badge drawn near top (e.g. ABC / 123 / ZOO) */
+  badge?: string;
 }
 
 function runFfmpeg(args: string[]): Promise<void> {
@@ -54,11 +56,14 @@ export async function renderMp4(opts: RenderOptions): Promise<string> {
   const duration = Math.max(3, opts.durationSeconds + 0.35);
   const bg = opts.bgColor ?? "FF8C42";
   const title = escapeDrawtext(opts.title);
+  const badge = escapeDrawtext((opts.badge ?? "★").slice(0, 6));
   const ass = escapeAssPath(opts.assPath);
   const font = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf";
 
   const vf = [
-    `drawtext=fontfile=${font}:text='${title}':fontsize=64:fontcolor=white:borderw=5:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=150`,
+    `drawbox=x=90:y=720:w=900:h=420:color=white@0.18:t=fill`,
+    `drawtext=fontfile=${font}:text='${badge}':fontsize=120:fontcolor=white:borderw=6:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=820`,
+    `drawtext=fontfile=${font}:text='${title}':fontsize=58:fontcolor=white:borderw=5:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=150`,
     `ass='${ass}'`,
   ].join(",");
 

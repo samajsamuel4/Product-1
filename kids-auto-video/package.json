@@ -10,7 +10,8 @@
     "generate": "tsx src/cli.ts generate",
     "batch": "tsx src/cli.ts batch",
     "presets": "tsx src/cli.ts presets",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/**/*.test.ts"
   },
   "keywords": ["kids", "video", "ffmpeg", "tts", "slovak", "shorts"],
   "author": "Samuel Šamaj",
