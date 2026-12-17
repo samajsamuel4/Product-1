@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser, planLimit, isTrialActive } from '@/lib/auth'
 import { countInvoicesThisMonth } from '@/lib/invoice'
+import { canMockEmail } from '@/lib/app-url'
+
+/** Public delivery mode only — never expose API keys or from-address secrets. */
+function emailDeliveryMode(): 'resend' | 'mock' | 'unavailable' {
+  if (process.env.RESEND_API_KEY?.trim()) return 'resend'
+  if (canMockEmail()) return 'mock'
+  return 'unavailable'
+}
 
 export async function GET() {
   const user = await getCurrentUser()
@@ -23,6 +31,7 @@ export async function GET() {
         trial_active: isTrialActive(user),
         invoices_this_month: used,
         invoice_limit: planLimit(user.plan),
+        email_delivery: emailDeliveryMode(),
       },
     },
     { headers: { 'cache-control': 'private, no-store' } },

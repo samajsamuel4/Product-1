@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from 'react'
 import '../../app.css'
 
+type EmailDelivery = 'resend' | 'mock' | 'unavailable'
+
 type Me = {
   email: string
   name: string
@@ -11,6 +13,26 @@ type Me = {
   dic: string
   iban: string
   plan: string
+  email_delivery?: EmailDelivery
+}
+
+function emailDeliveryCopy(mode: EmailDelivery | undefined): { title: string; body: string } {
+  if (mode === 'resend') {
+    return {
+      title: 'E-mail klientovi: Resend je nastavený',
+      body: 'Faktúry sa posielajú cez Resend. PDF stále môžeš stiahnuť kedykoľvek.',
+    }
+  }
+  if (mode === 'mock') {
+    return {
+      title: 'E-mail klientovi: sample / mock mód',
+      body: 'RESEND_API_KEY nie je nastavený — odoslanie je len sample. PDF funguje. Pre ostré maily viaž Resend (+ EMAIL_FROM) v secrets.',
+    }
+  }
+  return {
+    title: 'E-mail klientovi: nedostupný',
+    body: 'Na tomto hostingu chýba Resend a mock nie je povolený. Stiahni PDF alebo nastav RESEND_API_KEY / EMAIL_FROM.',
+  }
 }
 
 export default function SettingsPage() {
@@ -45,12 +67,22 @@ export default function SettingsPage() {
 
   if (!me) return <p className="muted">Načítavam…</p>
 
+  const delivery = emailDeliveryCopy(me.email_delivery)
+
   return (
     <div>
       <h1 className="app-h1">Profil dodávateľa</h1>
       <p className="muted" style={{ marginBottom: '1rem' }}>
-        Účet: {me.email} · plán {me.plan}
+        Účet: {me.email} · free beta
       </p>
+
+      <div className="panel" style={{ marginBottom: '1rem' }}>
+        <p style={{ margin: 0, fontWeight: 600, letterSpacing: '-0.02em' }}>{delivery.title}</p>
+        <p className="muted" style={{ marginTop: '0.35rem' }}>
+          {delivery.body}
+        </p>
+      </div>
+
       <form className="panel stack" onSubmit={onSubmit}>
         <label className="field">
           Meno
@@ -72,8 +104,13 @@ export default function SettingsPage() {
           <input value={me.dic} onChange={(e) => setMe({ ...me, dic: e.target.value })} />
         </label>
         <label className="field">
-          IBAN
-          <input value={me.iban} onChange={(e) => setMe({ ...me, iban: e.target.value })} />
+          IBAN (pre QR platbu na PDF)
+          <input
+            value={me.iban}
+            onChange={(e) => setMe({ ...me, iban: e.target.value })}
+            placeholder="SK…"
+            autoComplete="off"
+          />
         </label>
         {msg && <p className="ok">{msg}</p>}
         {err && <p className="err">{err}</p>}
