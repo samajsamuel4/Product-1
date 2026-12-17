@@ -30,22 +30,79 @@ function formatSrtTime(seconds: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
 }
 
-/** Scale script line durations to match actual audio length. */
+/** Soft-wrap long lines for vertical shorts (~28 chars). Returns 1–2 lines. */
+export function wrapLines(text: string, maxChars = 28): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [text];
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (next.length > maxChars && cur) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length <= 2) return lines;
+  const mid = Math.ceil(lines.length / 2);
+  return [lines.slice(0, mid).join(" "), lines.slice(mid).join(" ")];
+}
+
+function toAssText(text: string): string {
+  return wrapLines(text).map(escapeAss).join("\\N");
+}
+
+function toSrtText(text: string): string {
+  return wrapLines(text).join("\n");
+}
+
+/**
+ * Scale script line durations to match audio; split overweight lines into
+ * shorter on-screen cues so captions stay readable on 9:16.
+ */
 export function buildCues(
   script: VideoScript,
   audioDuration: number,
 ): CaptionCue[] {
-  const natural = script.lines.reduce((a, l) => a + l.seconds, 0);
-  const scale = natural > 0 ? audioDuration / natural : 1;
-  let t = 0.15;
-  const cues: CaptionCue[] = [];
+  const pieces: { text: string; weight: number }[] = [];
   for (const line of script.lines) {
-    const dur = Math.max(1.2, line.seconds * scale);
-    const start = t;
-    const end = Math.min(audioDuration - 0.05, t + dur);
-    cues.push({ start, end: Math.max(start + 0.8, end), text: line.text });
-    t = end + 0.08;
+    const words = line.text.trim().split(/\s+/).filter(Boolean);
+    if (words.length <= 8) {
+      pieces.push({ text: line.text, weight: line.seconds });
+      continue;
+    }
+    // Chunk long narration into ~6–8 word beats
+    const chunkSize = 7;
+    const chunks: string[] = [];
+    for (let i = 0; i < words.length; i += chunkSize) {
+      chunks.push(words.slice(i, i + chunkSize).join(" "));
+    }
+    const w = line.seconds / chunks.length;
+    for (const c of chunks) pieces.push({ text: c, weight: w });
   }
+
+  const natural = pieces.reduce((a, p) => a + p.weight, 0);
+  const scale = natural > 0 ? audioDuration / natural : 1;
+  let t = 0.12;
+  const cues: CaptionCue[] = [];
+  for (const piece of pieces) {
+    const dur = Math.max(1.1, piece.weight * scale);
+    const start = t;
+    let end = Math.min(audioDuration - 0.04, t + dur);
+    if (end <= start) end = Math.min(audioDuration, start + 1.0);
+    cues.push({
+      start,
+      end: Math.max(start + 0.7, end),
+      text: piece.text,
+    });
+    t = end + 0.06;
+  }
+  // Clamp last cue to audio end
+  const last = cues[cues.length - 1];
+  if (last && last.end > audioDuration) last.end = audioDuration;
   return cues;
 }
 
@@ -63,18 +120,17 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,72,&H00FFFFFF,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,6,0,2,60,60,220,1
-Style: Title,DejaVu Sans,92,&H0000E5FF,&H000000FF,&H00202020,&H80000000,-1,0,0,0,100,100,0,0,1,8,0,8,60,60,140,1
+Style: Default,DejaVu Sans,68,&H00FFFFFF,&H000000FF,&H00101010,&H96000000,-1,0,0,0,100,100,0,0,1,7,1,2,70,70,280,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
 
   const events = cues
-    .map(
-      (c) =>
-        `Dialogue: 0,${formatAssTime(c.start)},${formatAssTime(c.end)},Default,,0,0,0,,${escapeAss(c.text)}`,
-    )
+    .map((c) => {
+      // Mild fade-in for presence; \\N is ASS linebreak (not escaped)
+      return `Dialogue: 0,${formatAssTime(c.start)},${formatAssTime(c.end)},Default,,0,0,0,,{\\fad(120,80)}${toAssText(c.text)}`;
+    })
     .join("\n");
 
   const body = `${header}${events}\n`;
@@ -90,7 +146,7 @@ export async function writeSrt(
   const body = cues
     .map(
       (c, i) =>
-        `${i + 1}\n${formatSrtTime(c.start)} --> ${formatSrtTime(c.end)}\n${c.text}\n`,
+        `${i + 1}\n${formatSrtTime(c.start)} --> ${formatSrtTime(c.end)}\n${toSrtText(c.text)}\n`,
     )
     .join("\n");
   await writeFile(outPath, body, "utf8");

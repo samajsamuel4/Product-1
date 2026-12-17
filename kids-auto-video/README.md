@@ -88,11 +88,17 @@ Set `UPLOAD_HOOK_URL` to any HTTPS endpoint (n8n, Zapier, your API). After each 
 
 YouTube Data API upload is a natural next step on top of this hook.
 
-## Daily cron (next step)
+## Daily cron
 
-```cron
-0 7 * * * cd /path/to/kids-auto-video && npm run batch -- --preset all --lang sk >> /var/log/kids-video.log 2>&1
+```bash
+chmod +x scripts/daily.sh
+# crontab example — all presets, Slovak:
+# 0 7 * * * KIDS_VIDEO_PRESET=all /path/to/kids-auto-video/scripts/daily.sh
 ```
+
+## YouTube
+
+Use `UPLOAD_HOOK_URL` (n8n/Zapier → YouTube) today. Native OAuth upload is stubbed in `src/youtube.ts` (`YOUTUBE_CLIENT_ID` + `YOUTUBE_REFRESH_TOKEN`) for a follow-up.
 
 ## Safety
 
