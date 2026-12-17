@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kids Robot 3D</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #050814;
+      }
+      canvas {
+        display: block;
+        width: 1080px;
+        height: 1920px;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+
+      const W = 1080;
+      const H = 1920;
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: "high-performance",
+      });
+      renderer.setSize(W, H, false);
+      renderer.setPixelRatio(1);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      document.body.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
+      camera.position.set(0, 1.55, 5.2);
+
+      const moods = {
+        hook: { sky: 0xff3d6e, fog: 0x2a0612, key: 0xffe566, fill: 0x66d9ff },
+        setup: { sky: 0x3aa0ff, fog: 0x0b1c33, key: 0xffffff, fill: 0x7cf8ff },
+        conflict: { sky: 0x2a1848, fog: 0x0a0614, key: 0xff6b4a, fill: 0x6b5cff },
+        resolve: { sky: 0xff9f1c, fog: 0x2a1400, key: 0xfff1a8, fill: 0x7CFFB2 },
+        outro: { sky: 0xff2d95, fog: 0x220815, key: 0xffe566, fill: 0x66f0ff },
+      };
+
+      let mood = moods.setup;
+      scene.background = new THREE.Color(mood.sky);
+      scene.fog = new THREE.FogExp2(mood.fog, 0.045);
+
+      const hemi = new THREE.HemisphereLight(0xb1e1ff, 0x445566, 0.55);
+      scene.add(hemi);
+      const key = new THREE.DirectionalLight(mood.key, 2.2);
+      key.position.set(3.2, 7, 4);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.camera.near = 1;
+      key.shadow.camera.far = 20;
+      scene.add(key);
+      const fill = new THREE.DirectionalLight(mood.fill, 1.1);
+      fill.position.set(-4, 3, -2);
+      scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffffff, 0.7);
+      rim.position.set(0, 2, -5);
+      scene.add(rim);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(8, 64),
+        new THREE.MeshStandardMaterial({
+          color: 0x1a2233,
+          metalness: 0.35,
+          roughness: 0.7,
+        }),
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -1.35;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55, 0.06, 16, 80),
+        new THREE.MeshStandardMaterial({
+          color: 0x66e0ff,
+          emissive: 0x1188aa,
+          metalness: 0.8,
+          roughness: 0.25,
+        }),
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -1.28;
+      scene.add(ring);
+
+      function mat(color, metal = 0.75, rough = 0.28, emissive = 0x000000) {
+        return new THREE.MeshStandardMaterial({
+          color,
+          metalness: metal,
+          roughness: rough,
+          emissive,
+          emissiveIntensity: emissive ? 0.85 : 0,
+        });
+      }
+
+      const robot = new THREE.Group();
+      scene.add(robot);
+
+      // Legs (3D cylinders, not flat)
+      const legGeo = new THREE.CylinderGeometry(0.22, 0.26, 0.85, 20);
+      const legMat = mat(0x4a5568, 0.85, 0.3);
+      const leftLeg = new THREE.Mesh(legGeo, legMat);
+      leftLeg.position.set(-0.38, -0.85, 0);
+      leftLeg.castShadow = true;
+      const rightLeg = leftLeg.clone();
+      rightLeg.position.x = 0.38;
+      robot.add(leftLeg, rightLeg);
+
+      const footGeo = new THREE.BoxGeometry(0.42, 0.18, 0.55);
+      const footMat = mat(0x2d3748, 0.7, 0.4);
+      const leftFoot = new THREE.Mesh(footGeo, footMat);
+      leftFoot.position.set(-0.38, -1.28, 0.08);
+      leftFoot.castShadow = true;
+      const rightFoot = leftFoot.clone();
+      rightFoot.position.x = 0.38;
+      robot.add(leftFoot, rightFoot);
+
+      // Torso stack
+      const hips = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 0.35, 0.7),
+        mat(0x718096, 0.8, 0.25),
+      );
+      hips.position.y = -0.35;
+      hips.castShadow = true;
+      robot.add(hips);
+
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(1.25, 1.15, 0.85),
+        mat(0x63b3ed, 0.72, 0.22),
+      );
+      torso.position.y = 0.4;
+      torso.castShadow = true;
+      robot.add(torso);
+
+      const chestPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.55, 0.12),
+        mat(0x1a365d, 0.4, 0.35, 0x0bc5ea),
+      );
+      chestPanel.position.set(0, 0.5, 0.4);
+      robot.add(chestPanel);
+
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 24, 24),
+        mat(0xffe566, 0.2, 0.2, 0xffcc33),
+      );
+      core.position.set(0, 0.5, 0.48);
+      robot.add(core);
+
+      // Arms with pivots
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.78, 0.75, 0);
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.78, 0.75, 0);
+      robot.add(leftArmPivot, rightArmPivot);
+
+      const armGeo = new THREE.CylinderGeometry(0.16, 0.18, 0.95, 16);
+      const armMat = mat(0xa0aec0, 0.82, 0.28);
+      const leftArm = new THREE.Mesh(armGeo, armMat);
+      leftArm.position.y = -0.45;
+      leftArm.castShadow = true;
+      leftArmPivot.add(leftArm);
+      const rightArm = leftArm.clone();
+      rightArmPivot.add(rightArm);
+
+      const handGeo = new THREE.SphereGeometry(0.2, 20, 20);
+      const handMat = mat(0xffe566, 0.55, 0.3, 0xaa8800);
+      const leftHand = new THREE.Mesh(handGeo, handMat);
+      leftHand.position.y = -0.95;
+      leftArmPivot.add(leftHand);
+      const rightHand = leftHand.clone();
+      rightArmPivot.add(rightHand);
+
+      // Head assembly
+      const head = new THREE.Group();
+      head.position.y = 1.25;
+      robot.add(head);
+
+      const skull = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 0.9, 0.9),
+        mat(0xedf2f7, 0.55, 0.25),
+      );
+      skull.castShadow = true;
+      head.add(skull);
+
+      const jaw = new THREE.Mesh(
+        new THREE.BoxGeometry(0.85, 0.22, 0.55),
+        mat(0xcbd5e0, 0.6, 0.3),
+      );
+      jaw.position.set(0, -0.45, 0.12);
+      head.add(jaw);
+
+      const eyeGeo = new THREE.SphereGeometry(0.15, 24, 24);
+      const eyeMatL = mat(0x66f0ff, 0.2, 0.15, 0x22d3ee);
+      const eyeMatR = mat(0x66f0ff, 0.2, 0.15, 0x22d3ee);
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMatL);
+      leftEye.position.set(-0.28, 0.12, 0.42);
+      const rightEye = new THREE.Mesh(eyeGeo, eyeMatR);
+      rightEye.position.set(0.28, 0.12, 0.42);
+      head.add(leftEye, rightEye);
+
+      const brow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.85, 0.08, 0.12),
+        mat(0x2d3748, 0.5, 0.5),
+      );
+      brow.position.set(0, 0.32, 0.42);
+      head.add(brow);
+
+      const antenna = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.05, 0.45, 12),
+        mat(0xa0aec0, 0.9, 0.2),
+      );
+      antenna.position.y = 0.65;
+      head.add(antenna);
+      const antennaBall = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 16, 16),
+        mat(0xff2d95, 0.3, 0.25, 0xff2d95),
+      );
+      antennaBall.position.y = 0.9;
+      head.add(antennaBall);
+
+      // Ear fins
+      const finGeo = new THREE.BoxGeometry(0.18, 0.45, 0.35);
+      const finMat = mat(0x4299e1, 0.7, 0.3);
+      const leftFin = new THREE.Mesh(finGeo, finMat);
+      leftFin.position.set(-0.58, 0.05, 0);
+      const rightFin = leftFin.clone();
+      rightFin.position.x = 0.58;
+      head.add(leftFin, rightFin);
+
+      // Spark particles (conflict/resolve)
+      const sparks = new THREE.Group();
+      scene.add(sparks);
+      const sparkMeshes = [];
+      for (let i = 0; i < 28; i++) {
+        const s = new THREE.Mesh(
+          new THREE.SphereGeometry(0.05 + Math.random() * 0.04, 8, 8),
+          mat(0xffe566, 0.1, 0.2, 0xffcc00),
+        );
+        s.visible = false;
+        sparks.add(s);
+        sparkMeshes.push({
+          mesh: s,
+          v: new THREE.Vector3(
+            (Math.random() - 0.5) * 2,
+            Math.random() * 2 + 0.5,
+            (Math.random() - 0.5) * 2,
+          ),
+        });
+      }
+
+      // Obstacle for conflict (dark cube “storm block”)
+      const threat = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.25, 0),
+        mat(0xff6b4a, 0.25, 0.35, 0xff3d6e),
+      );
+      threat.position.set(1.55, 0.85, 0.35);
+      threat.visible = false;
+      scene.add(threat);
+
+      const starField = new THREE.Group();
+      scene.add(starField);
+      for (let i = 0; i < 40; i++) {
+        const st = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.06 + Math.random() * 0.05, 0),
+          mat(0xffe566, 0.2, 0.3, 0xffcc33),
+        );
+        st.position.set(
+          (Math.random() - 0.5) * 8,
+          Math.random() * 5 + 0.5,
+          (Math.random() - 0.5) * 6 - 2,
+        );
+        starField.add(st);
+      }
+
+      let phase = "setup";
+      let storyT = 0;
+      let playing = false;
+
+      const poses = {
+        hook: () => {
+          leftArmPivot.rotation.z = 0.9;
+          rightArmPivot.rotation.z = -0.9;
+          leftArmPivot.rotation.x = -0.4;
+          rightArmPivot.rotation.x = -0.4;
+          head.rotation.z = 0.12;
+          brow.position.y = 0.38;
+          brow.scale.set(1.05, 1.4, 1);
+        },
+        setup: () => {
+          leftArmPivot.rotation.z = 0.25;
+          rightArmPivot.rotation.z = -0.25;
+          leftArmPivot.rotation.x = 0.15;
+          rightArmPivot.rotation.x = -0.1;
+          head.rotation.z = 0;
+          brow.position.y = 0.32;
+          brow.scale.set(1, 1, 1);
+        },
+        conflict: () => {
+          leftArmPivot.rotation.z = 1.2;
+          rightArmPivot.rotation.z = -1.2;
+          leftArmPivot.rotation.x = 0.2;
+          rightArmPivot.rotation.x = 0.2;
+          head.rotation.z = -0.08;
+          brow.position.y = 0.22;
+          brow.scale.set(1.1, 1.6, 1);
+        },
+        resolve: () => {
+          leftArmPivot.rotation.z = -0.2;
+          rightArmPivot.rotation.z = 0.2;
+          leftArmPivot.rotation.x = -1.1;
+          rightArmPivot.rotation.x = -1.1;
+          head.rotation.z = 0;
+          brow.position.y = 0.34;
+          brow.scale.set(1, 0.8, 1);
+        },
+        outro: () => {
+          leftArmPivot.rotation.z = 0.5;
+          rightArmPivot.rotation.z = -0.5;
+          leftArmPivot.rotation.x = -0.8;
+          rightArmPivot.rotation.x = -0.8;
+          head.rotation.z = 0.05;
+          brow.position.y = 0.33;
+          brow.scale.set(1, 1, 1);
+        },
+      };
+
+      function applyMood(name) {
+        phase = name;
+        mood = moods[name] || moods.setup;
+        scene.background = new THREE.Color(mood.sky);
+        scene.fog.color = new THREE.Color(mood.fog);
+        key.color = new THREE.Color(mood.key);
+        fill.color = new THREE.Color(mood.fill);
+        threat.visible = name === "conflict";
+        const sparkOn = name === "resolve" || name === "outro" || name === "hook";
+        for (const s of sparkMeshes) s.mesh.visible = sparkOn;
+        if (name === "conflict") {
+          eyeMatL.emissive = new THREE.Color(0xff6b4a);
+          eyeMatR.emissive = new THREE.Color(0xff6b4a);
+          eyeMatL.color = new THREE.Color(0xff8a6a);
+          eyeMatR.color = new THREE.Color(0xff8a6a);
+          core.material.emissive = new THREE.Color(0xff4444);
+        } else {
+          eyeMatL.emissive = new THREE.Color(0x22d3ee);
+          eyeMatR.emissive = new THREE.Color(0x22d3ee);
+          eyeMatL.color = new THREE.Color(0x66f0ff);
+          eyeMatR.color = new THREE.Color(0x66f0ff);
+          core.material.emissive = new THREE.Color(0xffcc33);
+        }
+        (poses[name] || poses.setup)();
+      }
+
+      function setStoryTime(t) {
+        storyT = Math.max(0, t);
+        // Continuous micro-motion
+        const bounce = Math.sin(storyT * 6.2) * 0.06;
+        const sway = Math.sin(storyT * 3.1) * 0.04;
+        robot.position.y = bounce;
+        robot.rotation.y = sway + Math.sin(storyT * 1.4) * 0.15;
+        leftLeg.rotation.x = Math.sin(storyT * 6.2) * 0.2;
+        rightLeg.rotation.x = Math.sin(storyT * 6.2 + Math.PI) * 0.2;
+        antennaBall.position.y = 0.9 + Math.sin(storyT * 8) * 0.03;
+        ring.rotation.z = storyT * 1.5;
+        core.scale.setScalar(1 + Math.sin(storyT * 5) * 0.08);
+
+        // Phase-specific drama motion
+        if (phase === "hook") {
+          camera.position.set(
+            Math.sin(storyT * 8) * 0.15,
+            1.7,
+            3.6 + Math.sin(storyT * 10) * 0.05,
+          );
+          head.rotation.y = Math.sin(storyT * 10) * 0.2;
+        } else if (phase === "setup") {
+          camera.position.set(
+            Math.sin(storyT * 0.7) * 0.4,
+            1.55,
+            5.1,
+          );
+          leftArmPivot.rotation.x = -0.2 + Math.sin(storyT * 4) * 0.5;
+          rightArmPivot.rotation.x = -0.2 + Math.cos(storyT * 4) * 0.5;
+        } else if (phase === "conflict") {
+          camera.position.set(0.2, 1.55, 4.2);
+          threat.rotation.x = storyT * 1.8;
+          threat.rotation.y = storyT * 2.2;
+          threat.position.set(
+            1.35 + Math.sin(storyT * 3) * 0.12,
+            0.9 + Math.sin(storyT * 4) * 0.08,
+            0.45,
+          );
+          // Robot recoils from the stone
+          robot.position.x = -0.55 + Math.sin(storyT * 14) * 0.06;
+          head.rotation.x = -0.15;
+          head.rotation.y = 0.35;
+        } else if (phase === "resolve") {
+          camera.position.set(
+            Math.sin(storyT * 1.2) * 0.3,
+            1.75,
+            4.6,
+          );
+          leftArmPivot.rotation.z = -0.3 + Math.sin(storyT * 7) * 0.25;
+          rightArmPivot.rotation.z = 0.3 + Math.cos(storyT * 7) * 0.25;
+          for (const s of sparkMeshes) {
+            s.mesh.position.addScaledVector(s.v, 0.016);
+            if (s.mesh.position.y > 3.5) {
+              s.mesh.position.set(
+                (Math.random() - 0.5) * 1.2,
+                0.2,
+                (Math.random() - 0.5) * 1.2,
+              );
+            }
+          }
+        } else {
+          camera.position.set(
+            Math.sin(storyT * 1.5) * 0.55,
+            1.6,
+            5.0,
+          );
+          leftArmPivot.rotation.x = -0.9 + Math.sin(storyT * 8) * 0.35;
+          rightArmPivot.rotation.x = -0.9 + Math.cos(storyT * 8) * 0.35;
+        }
+        camera.lookAt(0, 0.7, 0);
+        starField.rotation.y = storyT * 0.15;
+      }
+
+      function renderFrame() {
+        renderer.render(scene, camera);
+      }
+
+      // Boot
+      applyMood("setup");
+      setStoryTime(0);
+      renderFrame();
+
+      window.RobotScene = {
+        setPhase: (name) => {
+          applyMood(name);
+          renderFrame();
+        },
+        setTime: (t) => {
+          setStoryTime(t);
+          renderFrame();
+        },
+        render: renderFrame,
+        canvas: renderer.domElement,
+        ready: true,
+      };
+      document.body.dataset.ready = "1";
+    </script>
+  </body>
+</html>

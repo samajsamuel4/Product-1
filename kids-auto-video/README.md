@@ -1,27 +1,26 @@
 # kids-auto-video
 
-Kids short-form auto-video for Slovak / DE–SK topics: **rozprávky, abeceda, čísla, zvieratá**.
+Kids short-form auto-video for Slovak / DE–SK topics: **robot adventures, abeceda, čísla, rozprávky**.
 
-Pipeline: **topic → safe script → neural TTS → karaoke captions → CapCut-style vertical MP4** → optional upload hook.
+Pipeline: **topic → drama script → neural TTS → karaoke captions → 3D robot Shorts MP4** → optional upload hook.
 
 Safe kids content only. No scary/violent themes. No Rockstar / GTA IP.
 
-## Quality bar (viral kids Shorts)
+## Quality bar (viral kids Shorts + story)
 
-Copy patterns from top kids YouTube Shorts / TikTok learning content:
-
-- **Hook in first 1s:** giant sound/letter on screen + character already bouncing (no logo intro)
-- **Candy-bright hard cuts** every beat (~2s), saturated pink/lemon/sky/lime
-- **Cute stickers** (big eyes, big smile) — never creepy/muddy
+- **3D robot hero** (Three.js mesh robot — boxes/cylinders/spheres, metal materials, lights/shadows) — not flat sticker circles
+- **Story drama:** setup → conflict → resolve (friendly robot adventure)
+- **Hook in first 1s:** giant `POZOR!` / `ACHTUNG!` over the 3D plate
 - **Kinetic karaoke captions** + punchy synth music bed under neural TTS
-- **Scripts:** question → reveal → play sound → repeat → loop-friendly outro
+- **Loop-friendly outro** so Shorts rewatch
 
 ## Requirements
 
 | Tool | Why |
 |------|-----|
-| **Node.js 20+** | CLI |
-| **FFmpeg** (+ ffprobe) | Render 1080×1920 MP4 |
+| **Node.js 20+** | CLI + Puppeteer |
+| **Chrome / Chromium** | Headless WebGL for Three.js frames |
+| **FFmpeg** (+ ffprobe) | Composite 1080×1920 MP4 |
 | **Python 3 + `edge-tts`** | Default neural TTS |
 | **espeak-ng** | Offline TTS fallback |
 
@@ -29,6 +28,7 @@ Copy patterns from top kids YouTube Shorts / TikTok learning content:
 # Debian/Ubuntu
 sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core python3-pip
 pip3 install --user edge-tts
+npm install
 ```
 
 ### TTS providers
@@ -36,35 +36,42 @@ pip3 install --user edge-tts
 | Provider | Cost | Env | Notes |
 |----------|------|-----|--------|
 | **edge** (default) | Free | `TTS_PROVIDER=edge` | Neural SK/DE voices, no key |
-| **espeak** | Free / offline | `TTS_PROVIDER=espeak` | Robotic; emergency fallback |
-| **openai** | Paid | `TTS_PROVIDER=openai` + `OPENAI_API_KEY` | Highest polish if you have a key |
-| **ElevenLabs** | Paid | — | Not wired; use webhook or add later |
+| **espeak** | Free / offline | `TTS_PROVIDER=espeak` | Emergency fallback |
+| **openai** | Paid | `TTS_PROVIDER=openai` + `OPENAI_API_KEY` | Optional polish |
 
-Optional voice override: `EDGE_TTS_VOICE=sk-SK-ViktoriaNeural` (or `de-DE-TanjaNeural`).
+Optional: `EDGE_TTS_VOICE=sk-SK-ViktoriaNeural` (or `de-DE-TanjaNeural`).
+Optional: `PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable`.
 
 ## Quick start — one video
 
 ```bash
 npm install
-npm run generate -- "Mačička mňau"
+npm run generate -- "Robot Beep zachraňuje deň"
 ```
 
 Output:
 
-- `out/<slug>.mp4` — vertical CapCut-style short
+- `out/<slug>.mp4` — vertical Short with 3D robot story
 - `out/<slug>.srt` — captions
 
 ```bash
-npm run generate -- --slug after-edge --lang sk "Mačička mňau"
-npm run generate -- --lang de "Die Katze miaut"
+npm run generate -- --slug robot-story --lang sk "Robot Beep zachraňuje deň"
+npm run generate -- --lang de "Robot Beep rettet den Tag"
 ```
+
+## How 3D render works
+
+1. `scripts/render_robot3d.mjs` serves `assets/robot3d/scene.html`
+2. Headless Chrome captures 1080×1920 PNG frames (story phases drive pose/lighting)
+3. FFmpeg composites frames + Edge TTS + ASS karaoke + music bed
+
+No paid 3D API keys required.
 
 ## Batch / daily
 
 ```bash
-npm run batch -- --preset zvierata --lang sk
+npm run batch -- --preset abeceda --lang sk
 chmod +x scripts/daily.sh
-# 0 7 * * * KIDS_VIDEO_PRESET=all /path/to/kids-auto-video/scripts/daily.sh
 ```
 
 ## Upload / YouTube
@@ -79,3 +86,4 @@ Topics matching violence / horror / adult / GTA–Rockstar patterns are rejected
 
 ISC — original kids educational content; you own generated outputs.
 Fredoka font: SIL Open Font License (bundled under `assets/fonts/`).
+Three.js: MIT.

@@ -20,6 +20,6 @@ test("wrapLines keeps vertical captions short", () => {
 test("classifyTopic maps presets", () => {
   assert.equal(classifyTopic("Písmeno A ako auto"), "abeceda");
   assert.equal(classifyTopic("Počítame od 1 do 5"), "cisla");
-  assert.equal(classifyTopic("Mačička mňau"), "zvierata");
-  assert.equal(classifyTopic("Malý medvedík hľadá med"), "zvierata");
+  assert.equal(classifyTopic("Robot Beep zachraňuje deň"), "robot");
+  assert.equal(classifyTopic("Malá vesmírna rozprávka"), "rozpravka");
 });

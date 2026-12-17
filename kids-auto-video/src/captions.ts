@@ -130,18 +130,18 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Hook,${fontName},140,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,14,0,8,40,40,120,1
-Style: Karaoke,${fontName},100,&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,14,0,2,50,50,260,1
+Style: Hook,${fontName},180,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,20,0,8,30,30,60,1
+Style: Karaoke,${fontName},118,&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,18,0,2,40,40,180,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
 
   const events: string[] = [];
-  // First-second hook — giant centered pop
+  // First-second hook — giant centered pop over 3D robot
   const hook = escapeAss(hookText.slice(0, 12));
   events.push(
-    `Dialogue: 1,0:00:00.00,0:00:01.05,Hook,,0,0,0,,{\\fad(40,80)\\t(0,180,\\fscx120\\fscy120)\\t(180,400,\\fscx100\\fscy100)}${hook}`,
+    `Dialogue: 1,0:00:00.00,0:00:01.15,Hook,,0,0,0,,{\\fad(30,90)\\t(0,140,\\fscx135\\fscy135)\\t(140,320,\\fscx95\\fscy105)\\t(320,500,\\fscx110\\fscy110)}${hook}`,
   );
 
   for (const g of groups) {
@@ -158,12 +158,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         const clean =
           escapeAss(w.text.replace(/[^\p{L}\p{N}\-!?.,]/gu, "") || w.text);
         if (j === i) {
-          return `{\\c&H0000FFFF&\\fscx125\\fscy125\\b1\\bord14}${clean}{\\r}`;
+          return `{\\c&H0088FFFF&\\fscx130\\fscy130\\b1\\bord16}${clean}{\\r}`;
         }
-        return `{\\c&H00FFFFFF&\\fscx100\\fscy100\\bord10}${clean}`;
+        return `{\\c&H00FFFFFF&\\fscx100\\fscy100\\bord12}${clean}`;
       });
       events.push(
-        `Dialogue: 0,${formatAssTime(start)},${formatAssTime(end)},Karaoke,,0,0,0,,{\\fad(40,40)\\t(0,120,\\fscx108\\fscy108)}${parts.join(" ")}`,
+        `Dialogue: 0,${formatAssTime(start)},${formatAssTime(end)},Karaoke,,0,0,0,,{\\fad(30,30)\\t(0,100,\\fscx112\\fscy112)\\t(100,220,\\fscx100\\fscy100)}${parts.join(" ")}`,
       );
     }
   }

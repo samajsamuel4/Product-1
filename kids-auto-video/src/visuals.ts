@@ -1,6 +1,6 @@
-/** Viral kids Shorts palettes — candy bright, never muddy/creepy. */
+/** Robot-adventure palettes — dramatic but kid-safe, never creepy void. */
 
-export type TopicKind = "abeceda" | "cisla" | "zvierata" | "rozpravka";
+export type TopicKind = "abeceda" | "cisla" | "robot" | "rozpravka";
 
 export interface VisualTheme {
   kind: TopicKind;
@@ -9,8 +9,8 @@ export interface VisualTheme {
   panelColor: string;
   badge: string;
   heroGlyph: string;
-  illustration: "cat" | "dog" | "bear" | "letter" | "number" | "star";
-  /** Hard-cut background colors per beat (hex without #) */
+  /** Legacy sticker name kept for types; renderer uses 3D robot plate */
+  illustration: "robot";
   beatColors: string[];
 }
 
@@ -18,25 +18,19 @@ export function classifyTopic(topic: string): TopicKind {
   const t = topic.toLowerCase();
   if (/písmeno|abeced|buchstabe|alphabet|letter/.test(t)) return "abeceda";
   if (/číslo|počít|zahl|zählen|number|count/.test(t)) return "cisla";
-  if (
-    /mač|maci|ps[ií]k|pes|krava|zajac|vtá[kc]|zviera|katze|hund|kuh|hase|vogel|tier|medve[dď]|bär|hús|hus|kura|koza/.test(
-      t,
-    )
-  )
-    return "zvierata";
+  if (/robo|beep|bíp|bip|droid|android/.test(t)) return "robot";
   return "rozpravka";
 }
 
-/** Saturated “YouTube Kids / Bebefinn” candy colors */
-const CANDY = {
-  hotPink: "FF2D95",
+const DRAMA = {
+  alert: "FF3D6E",
+  sky: "3AA0FF",
+  storm: "2A1848",
+  victory: "FF9F1C",
+  party: "FF2D95",
   lemon: "FFE566",
-  sky: "4CC9F0",
-  lime: "7CFC00",
-  orange: "FF9F1C",
-  purple: "B388FF",
-  coral: "FF6B6B",
-  mint: "00F5D4",
+  mint: "7CFFB2",
+  cyan: "66F0FF",
 };
 
 const THEMES: Record<
@@ -50,32 +44,32 @@ const THEMES: Record<
   }
 > = {
   abeceda: {
-    bg: [CANDY.hotPink, CANDY.sky, CANDY.lemon],
-    accent: [CANDY.lemon, CANDY.lime],
+    bg: [DRAMA.sky, DRAMA.alert, DRAMA.victory],
+    accent: [DRAMA.lemon, DRAMA.cyan],
     badge: "ABC",
     glyphs: ["A", "B", "C"],
-    beats: [CANDY.hotPink, CANDY.sky, CANDY.lemon, CANDY.lime, CANDY.purple],
+    beats: [DRAMA.alert, DRAMA.sky, DRAMA.storm, DRAMA.victory, DRAMA.party],
   },
   cisla: {
-    bg: [CANDY.orange, CANDY.lemon, CANDY.sky],
-    accent: [CANDY.sky, CANDY.mint],
+    bg: [DRAMA.victory, DRAMA.sky, DRAMA.mint],
+    accent: [DRAMA.cyan, DRAMA.lemon],
     badge: "123",
     glyphs: ["1", "2", "3"],
-    beats: [CANDY.orange, CANDY.lemon, CANDY.sky, CANDY.coral, CANDY.mint],
+    beats: [DRAMA.alert, DRAMA.sky, DRAMA.storm, DRAMA.victory, DRAMA.mint],
   },
-  zvierata: {
-    bg: [CANDY.mint, CANDY.hotPink, CANDY.sky],
-    accent: [CANDY.hotPink, CANDY.lemon],
-    badge: "ZOO",
-    glyphs: ["MNAU", "HAF", "HOP"],
-    beats: [CANDY.mint, CANDY.hotPink, CANDY.sky, CANDY.lemon, CANDY.coral],
+  robot: {
+    bg: [DRAMA.sky, DRAMA.storm, DRAMA.party],
+    accent: [DRAMA.cyan, DRAMA.lemon],
+    badge: "BEEP",
+    glyphs: ["BEEP", "GO!", "WIN"],
+    beats: [DRAMA.alert, DRAMA.sky, DRAMA.storm, DRAMA.victory, DRAMA.party],
   },
   rozpravka: {
-    bg: [CANDY.purple, CANDY.coral, CANDY.sky],
-    accent: [CANDY.lemon, CANDY.mint],
-    badge: "WOW",
-    glyphs: ["WOW", "YAY", "FUN"],
-    beats: [CANDY.purple, CANDY.coral, CANDY.sky, CANDY.lemon, CANDY.hotPink],
+    bg: [DRAMA.party, DRAMA.sky, DRAMA.victory],
+    accent: [DRAMA.lemon, DRAMA.mint],
+    badge: "GO!",
+    glyphs: ["GO!", "WOW", "WIN"],
+    beats: [DRAMA.alert, DRAMA.sky, DRAMA.storm, DRAMA.victory, DRAMA.party],
   },
 };
 
@@ -85,61 +79,18 @@ function hash(s: string): number {
   return Math.abs(h);
 }
 
-function letterFromTopic(topic: string): string | null {
-  const m = topic.match(
-    /(?:písmeno|buchstabe|letter)\s*([A-Za-zÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽáäčďéíĺľňóôŕšťúýž])/i,
-  );
-  return m?.[1]?.toUpperCase() ?? null;
-}
-
-function numberFromTopic(topic: string): string | null {
-  const m = topic.match(/\b([1-9]|10)\b/);
-  return m?.[1] ?? null;
-}
-
 export function themeForTopic(topic: string): VisualTheme {
   const kind = classifyTopic(topic);
   const pack = THEMES[kind];
   const h = hash(topic);
-  const bgColor = pack.bg[h % pack.bg.length]!;
-  const accentColor = pack.accent[h % pack.accent.length]!;
-
-  let heroGlyph = pack.glyphs[h % pack.glyphs.length]!;
-  let illustration: VisualTheme["illustration"] =
-    kind === "abeceda"
-      ? "letter"
-      : kind === "cisla"
-        ? "number"
-        : kind === "zvierata"
-          ? "cat"
-          : "star";
-
-  if (kind === "abeceda") heroGlyph = letterFromTopic(topic) ?? heroGlyph;
-  if (kind === "cisla") heroGlyph = numberFromTopic(topic) ?? heroGlyph;
-  if (kind === "zvierata") {
-    const t = topic.toLowerCase();
-    if (/mač|katze/.test(t)) {
-      heroGlyph = "MNAU";
-      illustration = "cat";
-    } else if (/medve|bär/.test(t)) {
-      heroGlyph = "BRUM";
-      illustration = "bear";
-    } else if (/ps|hund|pes/.test(t)) {
-      heroGlyph = "HAF";
-      illustration = "dog";
-    } else if (/krava|kuh/.test(t)) heroGlyph = "MU";
-    else if (/zaj|hase/.test(t)) heroGlyph = "HOP";
-    else if (/vtá|vogel/.test(t)) heroGlyph = "CIP";
-  }
-
   return {
     kind,
-    bgColor,
-    accentColor,
+    bgColor: pack.bg[h % pack.bg.length]!,
+    accentColor: pack.accent[h % pack.accent.length]!,
     panelColor: "FFFFFF",
     badge: pack.badge,
-    heroGlyph,
-    illustration,
+    heroGlyph: pack.glyphs[h % pack.glyphs.length]!,
+    illustration: "robot",
     beatColors: pack.beats,
   };
 }

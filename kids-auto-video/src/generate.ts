@@ -8,6 +8,7 @@ import {
 } from "./captions.js";
 import type { Lang } from "./presets.js";
 import { renderMp4 } from "./render.js";
+import { renderRobot3dFrames } from "./robot3d.js";
 import { assertSafeTopic } from "./safety.js";
 import { buildScript } from "./script.js";
 import { synthesizeSpeech } from "./tts.js";
@@ -98,6 +99,14 @@ export async function generateVideo(
     theme.beatColors,
   );
 
+  // 3D robot plate (Three.js + headless Chrome) — story phases from beats
+  const robot = await renderRobot3dFrames({
+    workDir,
+    durationSeconds: tts.durationSeconds + 0.2,
+    scenes,
+    fps: 30,
+  });
+
   await renderMp4({
     audioPath: tts.audioPath,
     assPath,
@@ -107,6 +116,8 @@ export async function generateVideo(
     theme,
     scenes,
     hookText: script.hookText,
+    robotFramesDir: robot.framesDir,
+    robotFps: robot.fps,
   });
 
   let upload: GenerateResult["upload"] = { skipped: true };
