@@ -4,8 +4,11 @@ export interface ScriptLine {
   text: string;
   /** Approximate spoken duration hint in seconds */
   seconds: number;
-  /** Visual beat role for viral Shorts pacing */
-  beat?: "hook" | "reveal" | "play" | "repeat" | "outro";
+  /**
+   * Story beat for 3D robot drama + viral Shorts pacing.
+   * hook → setup → conflict → resolve → outro
+   */
+  beat?: "hook" | "setup" | "conflict" | "resolve" | "outro" | "reveal" | "play" | "repeat";
 }
 
 export interface VideoScript {
@@ -15,13 +18,14 @@ export interface VideoScript {
   fullText: string;
   /** Huge on-screen hook for first ~1s */
   hookText: string;
+  /** Friendly robot name used in narration */
+  heroName: string;
 }
 
 function estimateSeconds(text: string, lang: Lang): number {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
-  // Punchier Shorts pacing (still clear for kids)
   const wpm = lang === "sk" ? 125 : 130;
-  return Math.max(1.1, (words / wpm) * 60 + 0.25);
+  return Math.max(1.15, (words / wpm) * 60 + 0.3);
 }
 
 function line(
@@ -32,152 +36,146 @@ function line(
   return { text, seconds: estimateSeconds(text, lang), beat };
 }
 
-/** Viral kids Shorts scripts: hook → reveal → play → repeat → loop-friendly outro. */
-function skScript(topic: string): { hookText: string; lines: ScriptLine[] } {
+function heroFromTopic(topic: string): string {
   const t = topic.trim();
-  const lower = t.toLowerCase();
-  const lang: Lang = "sk";
+  // Prefer an explicit name after "Robot …" (e.g. "Robot Beep …" → Beep)
+  const named = t.match(
+    /robo(?:t)?\s+([A-Za-zÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽÄÖÜäöüß][\wÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽäöüß-]{1,16})/i,
+  );
+  if (named?.[1] && !/^robo/i.test(named[1])) return named[1];
+  if (/beep|bíp|bip/i.test(t)) return "Beep";
+  return "Beep";
+}
 
-  if (/písmeno|abeced|letter|buchstabe/i.test(lower)) {
+/**
+ * Friendly robot adventure: setup → conflict → resolve.
+ * First second still hits a viral hook word.
+ */
+function skRobotStory(topic: string): {
+  hookText: string;
+  heroName: string;
+  lines: ScriptLine[];
+  title: string;
+} {
+  const lang: Lang = "sk";
+  const hero = heroFromTopic(topic);
+  const title = topic.trim() || `${hero} zachraňuje deň`;
+
+  if (/písmeno|abeced|letter|buchstabe/i.test(topic)) {
     const letter =
       (
-        t.match(
+        topic.match(
           /[A-Za-zÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽáäčďéíĺľňóôŕšťúýž]/,
         )?.[0] ?? "A"
       ).toUpperCase();
     return {
-      hookText: `${letter}!`,
+      title,
+      heroName: hero,
+      hookText: `POZOR!`,
       lines: [
-        line(`Hádaš aké písmeno?`, lang, "hook"),
-        line(`Áno! Písmeno ${letter}!`, lang, "reveal"),
-        line(`${letter} ako ${t}!`, lang, "play"),
-        line(`Povedz so mnou: ${letter}! ${letter}! ${letter}!`, lang, "repeat"),
-        line(`Výborne! Ešte raz!`, lang, "outro"),
+        line(`Robot ${hero} hľadá písmeno ${letter}!`, lang, "hook"),
+        line(`${hero} veselo skúma svet.`, lang, "setup"),
+        line(`Och nie! Písmeno ${letter} zmizlo v tme!`, lang, "conflict"),
+        line(`Spoločne kričíme ${letter}! ${letter}! A je späť!`, lang, "resolve"),
+        line(`${hero} vyhral! Ešte raz!`, lang, "outro"),
       ],
     };
   }
 
-  if (/číslo|počít|zahl|zählen|number/i.test(lower)) {
+  if (/číslo|počít|zahl|zählen|number/i.test(topic)) {
     return {
-      hookText: `1 2 3!`,
+      title,
+      heroName: hero,
+      hookText: `POZOR!`,
       lines: [
-        line(`Vieš počítať so mnou?`, lang, "hook"),
-        line(t, lang, "reveal"),
-        line(`Jedna! Dva! Tri!`, lang, "play"),
-        line(`Štyri! Päť! Super!`, lang, "repeat"),
-        line(`Počítame znova!`, lang, "outro"),
+        line(`Robot ${hero} musí počítať do päť!`, lang, "hook"),
+        line(`${hero} nastavuje turbo počítadlo.`, lang, "setup"),
+        line(`Batéria klesá! Čísla miznú!`, lang, "conflict"),
+        line(`Jedna! Dva! Tri! Štyri! Päť! Záchrana!`, lang, "resolve"),
+        line(`${hero} žiari! Počítame znova!`, lang, "outro"),
       ],
     };
   }
 
-  if (
-    /mač|maci|ps[ií]k|pes|krava|zajac|vtá|zviera|katze|hund|kuh|tier|medve|bär/i.test(
-      lower,
-    )
-  ) {
-    const sound = /mač|katze/i.test(lower)
-      ? "MŇAU"
-      : /ps|hund|pes/i.test(lower)
-        ? "HAF"
-        : /medve|bär/i.test(lower)
-          ? "BRUM"
-          : "HOP";
-    return {
-      hookText: `${sound}!`,
-      lines: [
-        line(`Kto to je?`, lang, "hook"),
-        line(`Je to… ${t}!`, lang, "reveal"),
-        line(`${sound}! ${sound}!`, lang, "play"),
-        line(`Zopakuj: ${sound}!`, lang, "repeat"),
-        line(`A znova!`, lang, "outro"),
-      ],
-    };
-  }
-
+  // Default + animal topics become robot rescue adventures (no “who is it?”)
   return {
-    hookText: `POZRI!`,
+    title,
+    heroName: hero,
+    hookText: `POZOR!`,
     lines: [
-      line(`Pozri čo sa stane!`, lang, "hook"),
-      line(t, lang, "reveal"),
-      line(`Slniečko hrá s obláčikom. Hop!`, lang, "play"),
-      line(`Kamaráti tancujú. Juchú!`, lang, "repeat"),
-      line(`Ešte raz od začiatku!`, lang, "outro"),
+      line(`Robot ${hero} je v nebezpečenstve!`, lang, "hook"),
+      line(`${hero} cestuje vesmírnou dráhou.`, lang, "setup"),
+      line(`Náhle! Temný kameň blokuje cestu!`, lang, "conflict"),
+      line(`Spoločne kričíme BEEP! ${hero} prelomí kameň!`, lang, "resolve"),
+      line(`Výhra! ${hero} tancuje! Ešte raz!`, lang, "outro"),
     ],
   };
 }
 
-function deScript(topic: string): { hookText: string; lines: ScriptLine[] } {
-  const t = topic.trim();
-  const lower = t.toLowerCase();
+function deRobotStory(topic: string): {
+  hookText: string;
+  heroName: string;
+  lines: ScriptLine[];
+  title: string;
+} {
   const lang: Lang = "de";
+  const hero = heroFromTopic(topic);
+  const title = topic.trim() || `${hero} rettet den Tag`;
 
-  if (/buchstabe|alphabet|písmeno/i.test(lower)) {
+  if (/buchstabe|alphabet|písmeno/i.test(topic)) {
     const letter =
-      (t.match(/[A-Za-zÄÖÜäöüß]/)?.[0] ?? "A").toUpperCase();
+      (topic.match(/[A-Za-zÄÖÜäöüß]/)?.[0] ?? "A").toUpperCase();
     return {
-      hookText: `${letter}!`,
+      title,
+      heroName: hero,
+      hookText: `ACHTUNG!`,
       lines: [
-        line(`Welcher Buchstabe ist das?`, lang, "hook"),
-        line(`Ja! Buchstabe ${letter}!`, lang, "reveal"),
-        line(`${letter} wie ${t}!`, lang, "play"),
-        line(`Sag mit: ${letter}! ${letter}! ${letter}!`, lang, "repeat"),
-        line(`Toll! Nochmal!`, lang, "outro"),
+        line(`Robot ${hero} sucht den Buchstaben ${letter}!`, lang, "hook"),
+        line(`${hero} erkundet fröhlich die Welt.`, lang, "setup"),
+        line(`Oh nein! Buchstabe ${letter} ist weg!`, lang, "conflict"),
+        line(`Zusammen rufen wir ${letter}! ${letter}! Er ist zurück!`, lang, "resolve"),
+        line(`${hero} hat gewonnen! Nochmal!`, lang, "outro"),
       ],
     };
   }
 
-  if (/zahl|zählen|číslo|počít/i.test(lower)) {
+  if (/zahl|zählen|číslo|počít/i.test(topic)) {
     return {
-      hookText: `1 2 3!`,
+      title,
+      heroName: hero,
+      hookText: `ACHTUNG!`,
       lines: [
-        line(`Kannst du mitzählen?`, lang, "hook"),
-        line(t, lang, "reveal"),
-        line(`Eins! Zwei! Drei!`, lang, "play"),
-        line(`Vier! Fünf! Super!`, lang, "repeat"),
-        line(`Noch einmal zählen!`, lang, "outro"),
-      ],
-    };
-  }
-
-  if (
-    /katze|hund|kuh|hase|vogel|tier|mač|ps[ií]k|pes|medve|bär/i.test(lower)
-  ) {
-    const sound = /katze|mač/i.test(lower)
-      ? "MIAU"
-      : /hund|ps|pes/i.test(lower)
-        ? "WAU"
-        : "HOP";
-    return {
-      hookText: `${sound}!`,
-      lines: [
-        line(`Wer ist das?`, lang, "hook"),
-        line(`Das ist… ${t}!`, lang, "reveal"),
-        line(`${sound}! ${sound}!`, lang, "play"),
-        line(`Mach mit: ${sound}!`, lang, "repeat"),
-        line(`Und nochmal!`, lang, "outro"),
+        line(`Robot ${hero} muss bis fünf zählen!`, lang, "hook"),
+        line(`${hero} startet den Turbo-Zähler.`, lang, "setup"),
+        line(`Akku leer! Die Zahlen verschwinden!`, lang, "conflict"),
+        line(`Eins! Zwei! Drei! Vier! Fünf! Gerettet!`, lang, "resolve"),
+        line(`${hero} leuchtet! Noch einmal zählen!`, lang, "outro"),
       ],
     };
   }
 
   return {
-    hookText: `SCHAU!`,
+    title,
+    heroName: hero,
+    hookText: `ACHTUNG!`,
     lines: [
-      line(`Schau was passiert!`, lang, "hook"),
-      line(t, lang, "reveal"),
-      line(`Die Sonne spielt mit der Wolke. Hopp!`, lang, "play"),
-      line(`Freunde tanzen. Juhu!`, lang, "repeat"),
-      line(`Noch einmal von vorn!`, lang, "outro"),
+      line(`Robot ${hero} ist in Gefahr!`, lang, "hook"),
+      line(`${hero} fliegt auf der Weltraumbahn.`, lang, "setup"),
+      line(`Plötzlich! Ein dunkler Stein blockiert den Weg!`, lang, "conflict"),
+      line(`Zusammen rufen wir BEEP! ${hero} sprengt den Stein!`, lang, "resolve"),
+      line(`Sieg! ${hero} tanzt! Nochmal!`, lang, "outro"),
     ],
   };
 }
 
 export function buildScript(topic: string, lang: Lang): VideoScript {
-  const built = lang === "de" ? deScript(topic) : skScript(topic);
+  const built = lang === "de" ? deRobotStory(topic) : skRobotStory(topic);
   return {
-    title: topic.trim(),
+    title: built.title,
     lang,
     lines: built.lines,
     fullText: built.lines.map((l) => l.text).join(" "),
     hookText: built.hookText,
+    heroName: built.heroName,
   };
 }

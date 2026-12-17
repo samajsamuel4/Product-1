@@ -1,7 +1,7 @@
 {
   "name": "kids-auto-video",
-  "version": "0.3.0",
-  "description": "Kids short-form auto-video (SK/DE): topic → script → TTS → captions → MP4",
+  "version": "0.4.0",
+  "description": "Kids short-form auto-video (SK/DE): topic → robot drama script → TTS → 3D frames → MP4",
   "main": "dist/cli.js",
   "scripts": {
     "build": "tsc",
@@ -34,6 +34,8 @@
   },
   "dependencies": {
     "commander": "^15.1.0",
-    "dotenv": "^18.0.10"
+    "dotenv": "^18.0.10",
+    "puppeteer": "^26.3.0",
+    "three": "^0.187.0"
   }
 }
