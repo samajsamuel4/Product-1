@@ -1,8 +1,8 @@
-/** Built-in kids topic presets (SK-friendly, DE/SK). */
+/** Built-in kids topic presets (SK-friendly, DE/SK) — robot drama episodes. */
 
 export type Lang = "sk" | "de";
 
-export type PresetId = "abeceda" | "cisla" | "zvierata" | "rozpravka";
+export type PresetId = "robot" | "abeceda" | "cisla" | "rozpravka";
 
 export interface Preset {
   id: PresetId;
@@ -12,24 +12,43 @@ export interface Preset {
 }
 
 export const PRESETS: Record<PresetId, Preset> = {
+  robot: {
+    id: "robot",
+    labelSk: "Robot dobrodružstvá",
+    labelDe: "Robot-Abenteuer",
+    topics: {
+      sk: [
+        "Robot Beep zachraňuje deň",
+        "Robot Beep a stratená hviezda",
+        "Robot Beep stavia most",
+        "Robot Zip a temný kameň",
+        "Robot Beep na svetelnej dráhe",
+      ],
+      de: [
+        "Robot Beep rettet den Tag",
+        "Robot Beep und der verlorene Stern",
+        "Robot Beep baut eine Brücke",
+        "Robot Zip und der dunkle Stein",
+        "Robot Beep auf der Lichtbahn",
+      ],
+    },
+  },
   abeceda: {
     id: "abeceda",
     labelSk: "Abeceda",
     labelDe: "Alphabet",
     topics: {
       sk: [
-        "Písmeno A ako auto",
-        "Písmeno B ako balón",
-        "Písmeno C ako cukrík",
-        "Písmeno D ako domček",
-        "Písmeno E ako ešte",
+        "Robot Beep hľadá písmeno A",
+        "Robot Beep hľadá písmeno B",
+        "Robot Zip hľadá písmeno C",
+        "Robot Beep hľadá písmeno D",
       ],
       de: [
-        "Buchstabe A wie Apfel",
-        "Buchstabe B wie Ball",
-        "Buchstabe C wie Auto",
-        "Buchstabe D wie Drachen",
-        "Buchstabe E wie Eis",
+        "Robot Beep sucht Buchstabe A",
+        "Robot Beep sucht Buchstabe B",
+        "Robot Zip sucht Buchstabe C",
+        "Robot Beep sucht Buchstabe D",
       ],
     },
   },
@@ -39,37 +58,14 @@ export const PRESETS: Record<PresetId, Preset> = {
     labelDe: "Zahlen",
     topics: {
       sk: [
-        "Počítame od 1 do 5",
-        "Počítame od 1 do 10",
-        "Číslo 3 ako tri jablká",
-        "Číslo 7 ako sedem hviezdičiek",
+        "Robot Beep počíta od 1 do 5",
+        "Robot Zip počíta do desať",
+        "Robot Beep a číslo 3",
       ],
       de: [
-        "Zählen von 1 bis 5",
-        "Zählen von 1 bis 10",
-        "Zahl 3 wie drei Äpfel",
-        "Zahl 7 wie sieben Sterne",
-      ],
-    },
-  },
-  zvierata: {
-    id: "zvierata",
-    labelSk: "Zvieratá",
-    labelDe: "Tiere",
-    topics: {
-      sk: [
-        "Mačička mňau",
-        "Psík haf haf",
-        "Kravička na lúke",
-        "Zajačik v tráve",
-        "Vtáčik spieva",
-      ],
-      de: [
-        "Die Katze miaut",
-        "Der Hund macht Wau",
-        "Die Kuh auf der Wiese",
-        "Das Häschen im Gras",
-        "Der Vogel singt",
+        "Robot Beep zählt von 1 bis 5",
+        "Robot Zip zählt bis zehn",
+        "Robot Beep und Zahl 3",
       ],
     },
   },
@@ -79,16 +75,14 @@ export const PRESETS: Record<PresetId, Preset> = {
     labelDe: "Märchen",
     topics: {
       sk: [
-        "Malý medvedík hľadá med",
-        "Slniečko a obláčik",
-        "Veselá húska ide na výlet",
-        "Hviezdička nad dedinkou",
+        "Robot Beep a stratená hviezda",
+        "Robot Beep stavia most",
+        "Robot Zip na svetelnej dráhe",
       ],
       de: [
-        "Der kleine Bär sucht Honig",
-        "Sonne und Wölkchen",
-        "Die fröhliche Gans geht wandern",
-        "Sternchen über dem Dorf",
+        "Robot Beep und der verlorene Stern",
+        "Robot Beep baut eine Brücke",
+        "Robot Zip auf der Lichtbahn",
       ],
     },
   },

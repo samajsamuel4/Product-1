@@ -21,5 +21,6 @@ test("classifyTopic maps presets", () => {
   assert.equal(classifyTopic("Písmeno A ako auto"), "abeceda");
   assert.equal(classifyTopic("Počítame od 1 do 5"), "cisla");
   assert.equal(classifyTopic("Robot Beep zachraňuje deň"), "robot");
+  assert.equal(classifyTopic("Robot Beep a stratená hviezda"), "robot");
   assert.equal(classifyTopic("Malá vesmírna rozprávka"), "rozpravka");
 });
