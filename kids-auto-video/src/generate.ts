@@ -1,13 +1,18 @@
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { buildCues, writeAss, writeSrt } from "./captions.js";
+import {
+  buildCues,
+  buildKaraokeGroups,
+  writeKaraokeAss,
+  writeSrt,
+} from "./captions.js";
 import type { Lang } from "./presets.js";
 import { renderMp4 } from "./render.js";
 import { assertSafeTopic } from "./safety.js";
 import { buildScript } from "./script.js";
 import { synthesizeSpeech } from "./tts.js";
 import { maybeUploadHook } from "./upload.js";
-import { themeForTopic } from "./visuals.js";
+import { buildSceneBeats, themeForTopic } from "./visuals.js";
 
 export interface GenerateOptions {
   topic: string;
@@ -32,13 +37,15 @@ export interface GenerateResult {
 }
 
 function slugify(input: string): string {
-  return input
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 48) || "video";
+  return (
+    input
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 48) || "video"
+  );
 }
 
 export async function generateVideo(
@@ -57,10 +64,31 @@ export async function generateVideo(
   const theme = themeForTopic(opts.topic);
   const script = buildScript(opts.topic, lang);
   const tts = await synthesizeSpeech(script, workDir);
-  const cues = buildCues(script, tts.durationSeconds);
-  const assPath = await writeAss(cues, workDir, script.title);
+
+  const groups = buildKaraokeGroups(tts.words, 4);
+  const assPath = await writeKaraokeAss(
+    groups.length
+      ? groups
+      : buildKaraokeGroups(
+          buildCues(script, tts.durationSeconds).flatMap((c) => {
+            const parts = c.text.split(/\s+/).filter(Boolean);
+            const span = (c.end - c.start) / Math.max(parts.length, 1);
+            return parts.map((text, i) => ({
+              text,
+              start: c.start + i * span,
+              end: c.start + (i + 1) * span,
+            }));
+          }),
+          4,
+        ),
+    workDir,
+    script.title,
+  );
+
   const finalSrt = path.join(outDir, `${slug}.srt`);
-  await writeSrt(cues, finalSrt);
+  await writeSrt(groups.length ? groups : buildCues(script, tts.durationSeconds), finalSrt);
+
+  const scenes = buildSceneBeats(script.lines, tts.durationSeconds);
 
   await renderMp4({
     audioPath: tts.audioPath,
@@ -68,8 +96,8 @@ export async function generateVideo(
     title: script.title,
     durationSeconds: tts.durationSeconds,
     outPath: mp4Path,
-    bgColor: theme.bgColor,
-    badge: theme.badge,
+    theme,
+    scenes,
   });
 
   let upload: GenerateResult["upload"] = { skipped: true };
@@ -98,4 +126,3 @@ export async function generateVideo(
     upload,
   };
 }
-
