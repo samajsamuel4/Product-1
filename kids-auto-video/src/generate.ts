@@ -65,30 +65,38 @@ export async function generateVideo(
   const script = buildScript(opts.topic, lang);
   const tts = await synthesizeSpeech(script, workDir);
 
-  const groups = buildKaraokeGroups(tts.words, 4);
+  const groups = buildKaraokeGroups(tts.words, 3);
+  const fallbackGroups = buildKaraokeGroups(
+    buildCues(script, tts.durationSeconds).flatMap((c) => {
+      const parts = c.text.split(/\s+/).filter(Boolean);
+      const span = (c.end - c.start) / Math.max(parts.length, 1);
+      return parts.map((text, i) => ({
+        text,
+        start: c.start + i * span,
+        end: c.start + (i + 1) * span,
+      }));
+    }),
+    3,
+  );
+
   const assPath = await writeKaraokeAss(
-    groups.length
-      ? groups
-      : buildKaraokeGroups(
-          buildCues(script, tts.durationSeconds).flatMap((c) => {
-            const parts = c.text.split(/\s+/).filter(Boolean);
-            const span = (c.end - c.start) / Math.max(parts.length, 1);
-            return parts.map((text, i) => ({
-              text,
-              start: c.start + i * span,
-              end: c.start + (i + 1) * span,
-            }));
-          }),
-          4,
-        ),
+    groups.length ? groups : fallbackGroups,
     workDir,
     script.title,
+    script.hookText,
   );
 
   const finalSrt = path.join(outDir, `${slug}.srt`);
-  await writeSrt(groups.length ? groups : buildCues(script, tts.durationSeconds), finalSrt);
+  await writeSrt(
+    groups.length ? groups : buildCues(script, tts.durationSeconds),
+    finalSrt,
+  );
 
-  const scenes = buildSceneBeats(script.lines, tts.durationSeconds);
+  const scenes = buildSceneBeats(
+    script.lines,
+    tts.durationSeconds,
+    theme.beatColors,
+  );
 
   await renderMp4({
     audioPath: tts.audioPath,
@@ -98,6 +106,7 @@ export async function generateVideo(
     outPath: mp4Path,
     theme,
     scenes,
+    hookText: script.hookText,
   });
 
   let upload: GenerateResult["upload"] = { skipped: true };

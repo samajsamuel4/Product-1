@@ -6,13 +6,15 @@ Pipeline: **topic → safe script → neural TTS → karaoke captions → CapCut
 
 Safe kids content only. No scary/violent themes. No Rockstar / GTA IP.
 
-## Quality bar
+## Quality bar (viral kids Shorts)
 
-Shorts should look like CapCut / InVideo kids content — not a flat color slide with robotic speech:
+Copy patterns from top kids YouTube Shorts / TikTok learning content:
 
-- **TTS:** Microsoft Edge neural voices via `edge-tts` (free, no API key) by default
-- **Visuals:** animated wash, floating orbs, illustration panel, big Fredoka type, scene labels
-- **Captions:** modern Shorts karaoke (chunked words + yellow highlight on the active word)
+- **Hook in first 1s:** giant sound/letter on screen + character already bouncing (no logo intro)
+- **Candy-bright hard cuts** every beat (~2s), saturated pink/lemon/sky/lime
+- **Cute stickers** (big eyes, big smile) — never creepy/muddy
+- **Kinetic karaoke captions** + punchy synth music bed under neural TTS
+- **Scripts:** question → reveal → play sound → repeat → loop-friendly outro
 
 ## Requirements
 

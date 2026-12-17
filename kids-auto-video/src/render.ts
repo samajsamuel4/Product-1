@@ -12,6 +12,7 @@ export interface RenderOptions {
   outPath: string;
   theme: VisualTheme;
   scenes: SceneBeat[];
+  hookText: string;
 }
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,7 +29,7 @@ function runFfmpeg(args: string[]): Promise<void> {
     child.on("error", reject);
     child.on("close", (code) => {
       if (code !== 0) {
-        reject(new Error(`ffmpeg failed (${code}): ${stderr.slice(-4000)}`));
+        reject(new Error(`ffmpeg failed (${code}): ${stderr.slice(-4500)}`));
         return;
       }
       resolve();
@@ -42,7 +43,7 @@ function escapeDrawtext(text: string): string {
     .replace(/:/g, "\\:")
     .replace(/'/g, "\\'")
     .replace(/%/g, "\\%")
-    .slice(0, 64);
+    .slice(0, 48);
 }
 
 function escapePath(p: string): string {
@@ -65,23 +66,16 @@ async function resolveFont(): Promise<string> {
   return candidates[1]!;
 }
 
-function softOrb(
-  label: string,
-  color: string,
-  size: number,
-  duration: number,
-  alpha: number,
-): string {
-  return `color=c=0x${color}:s=${size}x${size}:d=${duration.toFixed(3)}:r=30,format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(hypot(X-${size / 2},Y-${size / 2}),${size / 2 - 4}),0,${alpha})'[${label}]`;
-}
-
 /**
- * CapCut-like vertical short with smoother motion:
- * hue wash, drifting orbs, breathing sticker scale, caption plate, karaoke.
+ * Viral kids Shorts renderer:
+ * - candy hard-cuts every beat (~2s)
+ * - giant first-second hook (ASS + drawtext backup)
+ * - bouncing cute sticker mid-action from frame 0
+ * - music bed mixed under voice
  */
 export async function renderMp4(opts: RenderOptions): Promise<string> {
   await mkdir(path.dirname(opts.outPath), { recursive: true });
-  const duration = Math.max(3, opts.durationSeconds + 0.25);
+  const duration = Math.max(3, opts.durationSeconds + 0.2);
   const font = await resolveFont();
   const title = escapeDrawtext(opts.title);
   const badge = escapeDrawtext(opts.theme.badge.slice(0, 6));
@@ -92,65 +86,91 @@ export async function renderMp4(opts: RenderOptions): Promise<string> {
     "assets/illustrations",
     `${opts.theme.illustration}.png`,
   );
+  const music = path.join(ROOT, "assets/audio/kids-bed.wav");
   await access(sticker);
+  await access(music);
 
-  const bg = opts.theme.bgColor;
-  const accent = opts.theme.accentColor;
+  // Build hard-cut color timeline via enable expressions on stacked colors
+  // Input 0 = first beat color continuous; we overlay color blocks per beat
+  const beats = opts.scenes.length
+    ? opts.scenes
+    : [
+        {
+          start: 0,
+          end: duration,
+          color: opts.theme.bgColor,
+          label: opts.title,
+        },
+      ];
 
-  // Crossfade-ish scene labels: short fade windows via enable + alpha via border
-  const sceneLabels = opts.scenes.slice(0, 5).map((s, i) => {
-    const label = escapeDrawtext(s.label);
-    const start = s.start.toFixed(2);
-    const end = s.end.toFixed(2);
-    const y = 1410 + (i % 2) * 6; // tiny vertical variety
-    return `drawtext=fontfile=${font}:text='${label}':fontsize=40:fontcolor=white@0.92:borderw=5:bordercolor=0x1a1a1a@0.5:x=(w-text_w)/2:y=${y}:enable='between(t\\,${start}\\,${end})'`;
+  const colorOverlays: string[] = [];
+  // After base [0], generate per-beat solid overlays
+  beats.forEach((b, i) => {
+    if (i === 0) return; // base is beat 0 color
+    const lab = `c${i}`;
+    colorOverlays.push(
+      `color=c=0x${b.color}:s=1080x1920:d=${duration.toFixed(3)}:r=30[${lab}]`,
+    );
+  });
+
+  let last = "base";
+  const overlayChain: string[] = [];
+  beats.forEach((b, i) => {
+    if (i === 0) return;
+    const lab = `c${i}`;
+    const next = `bg${i}`;
+    overlayChain.push(
+      `[${last}][${lab}]overlay=0:0:enable='between(t\\,${b.start.toFixed(2)}\\,${b.end.toFixed(2)})':format=auto[${next}]`,
+    );
+    last = next;
   });
 
   const filters: string[] = [
-    // Slow color breath
-    `[0:v]hue=h='8*sin(2*PI*t/8)':s=1.05,eq=brightness=0.02:saturation=1.08,format=rgba[base]`,
-    softOrb("orbA", accent, 360, duration, 70),
-    softOrb("orbB", "FFFFFF", 280, duration, 55),
-    softOrb("orbC", accent, 220, duration, 60),
-    softOrb("orbD", "FFFFFF", 180, duration, 45),
-    // Drift paths — slower, smoother CapCut energy
-    `[base][orbA]overlay=x='60+50*sin(2*PI*t/7)':y='260+40*cos(2*PI*t/6)':format=auto[b1]`,
-    `[b1][orbB]overlay=x='700+45*cos(2*PI*t/8)':y='380+35*sin(2*PI*t/5)':format=auto[b2]`,
-    `[b2][orbC]overlay=x='140+30*cos(2*PI*t/9)':y='1500+25*sin(2*PI*t/4)':format=auto[b3]`,
-    `[b3][orbD]overlay=x='820+20*sin(2*PI*t/5)':y='1280+30*cos(2*PI*t/7)':format=auto[washed]`,
-    // Soft vignette bars + caption plate
-    `[washed]drawbox=x=0:y=0:w=1080:h=90:color=black@0.10:t=fill,drawbox=x=40:y=1450:w=1000:h=320:color=black@0.40:t=fill[plated]`,
-    // Badge + title
-    `[plated]drawbox=x=(w-280)/2:y=78:w=280:h=86:color=white@0.48:t=fill,drawtext=fontfile=${font}:text='${badge}':fontsize=54:fontcolor=white:borderw=5:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=94,drawtext=fontfile=${font}:text='${title}':fontsize=74:fontcolor=white:borderw=8:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=196[titled]`,
-    // Breathing sticker (scale pulse + float) — CapCut-like presence
-    `[1:v]format=rgba,scale=640:640:force_original_aspect_ratio=decrease,scale=w='640+28*sin(2*PI*t/2.4)':h='640+28*sin(2*PI*t/2.4)':eval=frame[stk]`,
-    `[titled][stk]overlay=x=(W-w)/2:y='470+14*sin(2*PI*t/2.8)':format=auto[hero]`,
+    `[0:v]format=rgba,eq=saturation=1.25:brightness=0.03[base]`,
+    ...colorOverlays,
+    ...overlayChain,
+    // Sparkle orbs (white + accent) — playful not creepy
+    `color=c=0xFFFFFF:s=220x220:d=${duration.toFixed(3)}:r=30,format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(hypot(X-110,Y-110),100),0,100)'[oa]`,
+    `color=c=0x${opts.theme.accentColor}:s=260x260:d=${duration.toFixed(3)}:r=30,format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(hypot(X-130,Y-130),120),0,90)'[ob]`,
+    `[${last}][oa]overlay=x='70+60*sin(2*PI*t/1.8)':y='240+40*cos(2*PI*t/1.5)':format=auto[o1]`,
+    `[o1][ob]overlay=x='760+50*cos(2*PI*t/2)':y='360+50*sin(2*PI*t/1.7)':format=auto[washed]`,
+    // Caption plate
+    `[washed]drawbox=x=40:y=1480:w=1000:h=300:color=black@0.45:t=fill[plated]`,
+    // Fun candy badge + yellow title (viral Shorts pop). drawbox needs numeric x/w.
+    `[plated]drawbox=x=400:y=200:w=280:h=76:color=0xFFE566@0.98:t=fill,drawtext=fontfile=${font}:text='${badge}':fontsize=52:fontcolor=0x1a1a1a:x=(w-text_w)/2:y=214,drawtext=fontfile=${font}:text='${title}':fontsize=62:fontcolor=0xFFE566:borderw=10:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=295[titled]`,
+    // Big bouncing sticker mid-action from frame 0 (face = hook visual)
+    `[1:v]format=rgba,scale=720:720:force_original_aspect_ratio=decrease,scale=w='720+70*sin(2*PI*t/1.1)':h='720+70*sin(2*PI*t/1.1)':eval=frame[stk]`,
+    `[titled][stk]overlay=x=(W-w)/2:y='480+26*sin(2*PI*t/1.35)':format=auto[hero]`,
+    `[hero]ass='${ass}':fontsdir='${fontsDir}'[vout]`,
+    // Mix voice loud + music bed soft
+    `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.0[voice]`,
+    `[3:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.22,aloop=loop=-1:size=2e+09[bed]`,
+    `[voice][bed]amix=inputs=2:duration=first:dropout_transition=0[aout]`,
   ];
 
-  if (sceneLabels.length) {
-    filters.push(`[hero]${sceneLabels.join(",")}[labeled]`);
-    filters.push(`[labeled]ass='${ass}':fontsdir='${fontsDir}'[vout]`);
-  } else {
-    filters.push(`[hero]ass='${ass}':fontsdir='${fontsDir}'[vout]`);
-  }
+  const baseColor = beats[0]?.color ?? opts.theme.bgColor;
 
   await runFfmpeg([
     "-f",
     "lavfi",
     "-i",
-    `color=c=0x${bg}:s=1080x1920:d=${duration.toFixed(3)}:r=30`,
+    `color=c=0x${baseColor}:s=1080x1920:d=${duration.toFixed(3)}:r=30`,
     "-loop",
     "1",
     "-i",
     sticker,
     "-i",
     opts.audioPath,
+    "-stream_loop",
+    "-1",
+    "-i",
+    music,
     "-filter_complex",
     filters.join(";"),
     "-map",
     "[vout]",
     "-map",
-    "2:a",
+    "[aout]",
     "-c:v",
     "libx264",
     "-pix_fmt",

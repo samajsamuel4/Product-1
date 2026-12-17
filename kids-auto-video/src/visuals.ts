@@ -1,20 +1,17 @@
-/** CapCut-like kids themes: bright safe palettes + hero glyphs. */
+/** Viral kids Shorts palettes — candy bright, never muddy/creepy. */
 
 export type TopicKind = "abeceda" | "cisla" | "zvierata" | "rozpravka";
 
 export interface VisualTheme {
   kind: TopicKind;
-  /** Hex without # — base wash */
   bgColor: string;
-  /** Hex without # — accent wash */
   accentColor: string;
-  /** Hex without # — soft panel */
   panelColor: string;
   badge: string;
-  /** Large glyph shown in illustration slot */
   heroGlyph: string;
-  /** Bundled sticker under assets/illustrations */
   illustration: "cat" | "dog" | "bear" | "letter" | "number" | "star";
+  /** Hard-cut background colors per beat (hex without #) */
+  beatColors: string[];
 }
 
 export function classifyTopic(topic: string): TopicKind {
@@ -30,38 +27,55 @@ export function classifyTopic(topic: string): TopicKind {
   return "rozpravka";
 }
 
+/** Saturated “YouTube Kids / Bebefinn” candy colors */
+const CANDY = {
+  hotPink: "FF2D95",
+  lemon: "FFE566",
+  sky: "4CC9F0",
+  lime: "7CFC00",
+  orange: "FF9F1C",
+  purple: "B388FF",
+  coral: "FF6B6B",
+  mint: "00F5D4",
+};
+
 const THEMES: Record<
   TopicKind,
-  { bg: string[]; accent: string[]; panel: string; badge: string; glyphs: string[] }
+  {
+    bg: string[];
+    accent: string[];
+    badge: string;
+    glyphs: string[];
+    beats: string[];
+  }
 > = {
   abeceda: {
-    bg: ["4F8CFF", "5B9BFF", "3D7EFF"],
-    accent: ["FFE566", "FFD23F", "FFF1A8"],
-    panel: "FFFFFF",
+    bg: [CANDY.hotPink, CANDY.sky, CANDY.lemon],
+    accent: [CANDY.lemon, CANDY.lime],
     badge: "ABC",
-    glyphs: ["A", "B", "C", "D", "E"],
+    glyphs: ["A", "B", "C"],
+    beats: [CANDY.hotPink, CANDY.sky, CANDY.lemon, CANDY.lime, CANDY.purple],
   },
   cisla: {
-    bg: ["FF9F1C", "FFB347", "F4A261"],
-    accent: ["2EC4B6", "80ED99", "B8F2E6"],
-    panel: "FFFFFF",
+    bg: [CANDY.orange, CANDY.lemon, CANDY.sky],
+    accent: [CANDY.sky, CANDY.mint],
     badge: "123",
-    glyphs: ["1", "2", "3", "4", "5"],
+    glyphs: ["1", "2", "3"],
+    beats: [CANDY.orange, CANDY.lemon, CANDY.sky, CANDY.coral, CANDY.mint],
   },
   zvierata: {
-    bg: ["2EC4B6", "3DDC97", "06D6A0"],
-    accent: ["FF6B9D", "FF8FAB", "FFC2D1"],
-    panel: "FFFFFF",
+    bg: [CANDY.mint, CANDY.hotPink, CANDY.sky],
+    accent: [CANDY.hotPink, CANDY.lemon],
     badge: "ZOO",
-    // Drawtext-safe heroes (emoji fonts break in ffmpeg)
-    glyphs: ["MNAU", "HAF", "MU", "HOP", "CIP"],
+    glyphs: ["MNAU", "HAF", "HOP"],
+    beats: [CANDY.mint, CANDY.hotPink, CANDY.sky, CANDY.lemon, CANDY.coral],
   },
   rozpravka: {
-    bg: ["FF6B9D", "FF8C42", "FF85A1"],
-    accent: ["7BDFF2", "A0E7E5", "BDE0FE"],
-    panel: "FFFFFF",
-    badge: "*",
-    glyphs: ["*", "SUN", "CLOUD", "STAR", "MOON"],
+    bg: [CANDY.purple, CANDY.coral, CANDY.sky],
+    accent: [CANDY.lemon, CANDY.mint],
+    badge: "WOW",
+    glyphs: ["WOW", "YAY", "FUN"],
+    beats: [CANDY.purple, CANDY.coral, CANDY.sky, CANDY.lemon, CANDY.hotPink],
   },
 };
 
@@ -108,7 +122,7 @@ export function themeForTopic(topic: string): VisualTheme {
       heroGlyph = "MNAU";
       illustration = "cat";
     } else if (/medve|bär/.test(t)) {
-      heroGlyph = "MEDO";
+      heroGlyph = "BRUM";
       illustration = "bear";
     } else if (/ps|hund|pes/.test(t)) {
       heroGlyph = "HAF";
@@ -122,33 +136,42 @@ export function themeForTopic(topic: string): VisualTheme {
     kind,
     bgColor,
     accentColor,
-    panelColor: pack.panel,
+    panelColor: "FFFFFF",
     badge: pack.badge,
     heroGlyph,
     illustration,
+    beatColors: pack.beats,
   };
 }
 
-/** Scene beats for transitions — one soft cut every ~script line. */
 export interface SceneBeat {
   start: number;
   end: number;
   label: string;
+  color: string;
+  beat?: string;
 }
 
 export function buildSceneBeats(
-  scriptLines: { text: string; seconds: number }[],
+  scriptLines: { text: string; seconds: number; beat?: string }[],
   audioDuration: number,
+  beatColors: string[],
 ): SceneBeat[] {
   const natural = scriptLines.reduce((a, l) => a + l.seconds, 0) || 1;
   const scale = audioDuration / natural;
   let t = 0;
-  return scriptLines.map((l) => {
+  return scriptLines.map((l, i) => {
     const start = t;
     const end = Math.min(audioDuration, t + l.seconds * scale);
     t = end;
     const words = l.text.trim().split(/\s+/);
-    const label = words.slice(0, 3).join(" ");
-    return { start, end: Math.max(end, start + 0.4), label };
+    const label = words.slice(0, 4).join(" ");
+    return {
+      start,
+      end: Math.max(end, start + 0.35),
+      label,
+      color: beatColors[i % beatColors.length]!,
+      beat: l.beat,
+    };
   });
 }

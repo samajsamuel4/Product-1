@@ -37,8 +37,7 @@ function formatSrtTime(seconds: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
 }
 
-/** Soft-wrap for vertical shorts (~22 chars — CapCut-like). */
-export function wrapLines(text: string, maxChars = 22): string[] {
+export function wrapLines(text: string, maxChars = 18): string[] {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [text];
   const lines: string[] = [];
@@ -58,12 +57,10 @@ export function wrapLines(text: string, maxChars = 22): string[] {
   return [lines.slice(0, mid).join(" "), lines.slice(mid).join(" ")];
 }
 
-/**
- * Group words into Shorts-style chunks (3–5 words) for on-screen karaoke.
- */
+/** 2–3 word chunks — viral Shorts kinetic captions */
 export function buildKaraokeGroups(
   words: WordTiming[],
-  maxWords = 4,
+  maxWords = 3,
 ): KaraokeGroup[] {
   if (!words.length) return [];
   const groups: KaraokeGroup[] = [];
@@ -71,15 +68,12 @@ export function buildKaraokeGroups(
     const slice = words.slice(i, i + maxWords);
     const start = slice[0]!.start;
     const end = slice[slice.length - 1]!.end;
-    groups.push({ start, end: Math.max(end, start + 0.35), words: slice });
+    groups.push({ start, end: Math.max(end, start + 0.3), words: slice });
     i += maxWords;
   }
   return groups;
 }
 
-/**
- * Legacy phrase cues from script (fallback / SRT).
- */
 export function buildCues(
   script: VideoScript,
   audioDuration: number,
@@ -87,11 +81,11 @@ export function buildCues(
   const pieces: { text: string; weight: number }[] = [];
   for (const line of script.lines) {
     const words = line.text.trim().split(/\s+/).filter(Boolean);
-    if (words.length <= 6) {
+    if (words.length <= 4) {
       pieces.push({ text: line.text, weight: line.seconds });
       continue;
     }
-    const chunkSize = 5;
+    const chunkSize = 3;
     const chunks: string[] = [];
     for (let i = 0; i < words.length; i += chunkSize) {
       chunks.push(words.slice(i, i + chunkSize).join(" "));
@@ -99,18 +93,17 @@ export function buildCues(
     const w = line.seconds / chunks.length;
     for (const c of chunks) pieces.push({ text: c, weight: w });
   }
-
   const natural = pieces.reduce((a, l) => a + l.weight, 0);
   const scale = natural > 0 ? audioDuration / natural : 1;
-  let t = 0.12;
+  let t = 0.08;
   const cues: CaptionCue[] = [];
   for (const piece of pieces) {
-    const dur = Math.max(1.0, piece.weight * scale);
+    const dur = Math.max(0.9, piece.weight * scale);
     const start = t;
     let end = Math.min(audioDuration - 0.04, t + dur);
-    if (end <= start) end = Math.min(audioDuration, start + 0.9);
-    cues.push({ start, end: Math.max(start + 0.6, end), text: piece.text });
-    t = end + 0.05;
+    if (end <= start) end = Math.min(audioDuration, start + 0.8);
+    cues.push({ start, end: Math.max(start + 0.5, end), text: piece.text });
+    t = end + 0.04;
   }
   const last = cues[cues.length - 1];
   if (last && last.end > audioDuration) last.end = audioDuration;
@@ -118,12 +111,13 @@ export function buildCues(
 }
 
 /**
- * Modern Shorts ASS: chunk on screen, active word yellow + slightly larger.
+ * Kinetic viral Shorts ASS: huge pop captions, yellow active word, bounce.
  */
 export async function writeKaraokeAss(
   groups: KaraokeGroup[],
   workDir: string,
   title: string,
+  hookText: string,
   fontName = "Fredoka",
 ): Promise<string> {
   const header = `[Script Info]
@@ -136,15 +130,21 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Karaoke,${fontName},86,&H00FFFFFF,&H0000E5FF,&H00101010,&HA0000000,-1,0,0,0,100,100,0,0,1,10,0,2,70,70,320,1
+Style: Hook,${fontName},140,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,14,0,8,40,40,120,1
+Style: Karaoke,${fontName},100,&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,14,0,2,50,50,260,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
 
   const events: string[] = [];
+  // First-second hook — giant centered pop
+  const hook = escapeAss(hookText.slice(0, 12));
+  events.push(
+    `Dialogue: 1,0:00:00.00,0:00:01.05,Hook,,0,0,0,,{\\fad(40,80)\\t(0,180,\\fscx120\\fscy120)\\t(180,400,\\fscx100\\fscy100)}${hook}`,
+  );
+
   for (const g of groups) {
-    // One dialogue line per active word in the group window (highlight current)
     for (let i = 0; i < g.words.length; i++) {
       const active = g.words[i]!;
       const start = Math.max(g.start, active.start);
@@ -155,16 +155,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
       if (end <= start) continue;
 
       const parts = g.words.map((w, j) => {
-        const clean = escapeAss(w.text.replace(/[^\p{L}\p{N}\-!?.,]/gu, "") || w.text);
+        const clean =
+          escapeAss(w.text.replace(/[^\p{L}\p{N}\-!?.,]/gu, "") || w.text);
         if (j === i) {
-          // Active: ASS &HAABBGGRR yellow + pop
-          return `{\\c&H0000FFFF&\\fscx118\\fscy118\\b1\\bord12}${clean}{\\r}`;
+          return `{\\c&H0000FFFF&\\fscx125\\fscy125\\b1\\bord14}${clean}{\\r}`;
         }
-        return `{\\c&H00FFFFFF&\\fscx100\\fscy100\\bord8}${clean}`;
+        return `{\\c&H00FFFFFF&\\fscx100\\fscy100\\bord10}${clean}`;
       });
-      const text = parts.join(" ");
       events.push(
-        `Dialogue: 0,${formatAssTime(start)},${formatAssTime(end)},Karaoke,,0,0,0,,{\\fad(60,40)}${text}`,
+        `Dialogue: 0,${formatAssTime(start)},${formatAssTime(end)},Karaoke,,0,0,0,,{\\fad(40,40)\\t(0,120,\\fscx108\\fscy108)}${parts.join(" ")}`,
       );
     }
   }
@@ -180,20 +179,22 @@ export async function writeAss(
   workDir: string,
   title: string,
 ): Promise<string> {
-  // Keep for fallback if no word timings
   const groups: KaraokeGroup[] = cues.map((c) => ({
     start: c.start,
     end: c.end,
-    words: c.text.split(/\s+/).filter(Boolean).map((text, i, arr) => {
-      const span = (c.end - c.start) / arr.length;
-      return {
-        text,
-        start: c.start + i * span,
-        end: c.start + (i + 1) * span,
-      };
-    }),
+    words: c.text
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((text, i, arr) => {
+        const span = (c.end - c.start) / arr.length;
+        return {
+          text,
+          start: c.start + i * span,
+          end: c.start + (i + 1) * span,
+        };
+      }),
   }));
-  return writeKaraokeAss(groups, workDir, title);
+  return writeKaraokeAss(groups, workDir, title, "WOW!");
 }
 
 export async function writeSrt(
@@ -210,7 +211,6 @@ export async function writeSrt(
     }
     return c;
   });
-
   const body = normalized
     .map(
       (c, i) =>
