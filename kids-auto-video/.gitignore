@@ -5,8 +5,10 @@ out/
 .env
 *.mp4
 *.wav
+!assets/audio/*.wav
 *.mp3
 *.srt
 *.ass
+out/
 .DS_Store
 npm-debug.log*
