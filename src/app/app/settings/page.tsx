@@ -72,9 +72,19 @@ export default function SettingsPage() {
           <input value={me.dic} onChange={(e) => setMe({ ...me, dic: e.target.value })} />
         </label>
         <label className="field">
-          IBAN
-          <input value={me.iban} onChange={(e) => setMe({ ...me, iban: e.target.value })} />
+          IBAN (pre QR platbu na PDF)
+          <input
+            value={me.iban}
+            onChange={(e) => setMe({ ...me, iban: e.target.value })}
+            placeholder="SK…"
+            autoComplete="off"
+          />
         </label>
+        {!me.iban?.replace(/\s/g, '') && (
+          <p className="sample-banner" style={{ marginBottom: 0 }}>
+            Bez IBAN PDF nemá EPC QR — klient musí platiť podľa čísla faktúry a sumy.
+          </p>
+        )}
         {msg && <p className="ok">{msg}</p>}
         {err && <p className="err">{err}</p>}
         <button className="btn btn-primary" type="submit">

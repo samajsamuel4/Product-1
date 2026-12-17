@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import '../../../app.css'
 
@@ -19,10 +20,15 @@ type Invoice = {
   line_items: { description: string; qty: number; unit_price: number }[]
 }
 
+function hasUsableIban(iban: string | undefined | null): boolean {
+  return Boolean(iban && iban.replace(/\s/g, '').length >= 15)
+}
+
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const [invoice, setInvoice] = useState<Invoice | null>(null)
+  const [sellerIban, setSellerIban] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
@@ -39,6 +45,11 @@ export default function InvoiceDetailPage() {
 
   useEffect(() => {
     void load()
+    void (async () => {
+      const res = await fetch('/api/auth/me')
+      const data = await res.json()
+      if (data.user) setSellerIban(data.user.iban || '')
+    })()
   }, [id])
 
   async function save(e: FormEvent) {
@@ -103,6 +114,8 @@ export default function InvoiceDetailPage() {
 
   if (!invoice) return <p className="muted">Načítavam…</p>
 
+  const qrReady = sellerIban !== null && hasUsableIban(sellerIban)
+
   return (
     <div>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: '1rem' }}>
@@ -110,6 +123,17 @@ export default function InvoiceDetailPage() {
           <h1 className="app-h1">Faktúra {invoice.number}</h1>
           <p className="muted">
             Stav: <span className={`badge ${invoice.status}`}>{invoice.status}</span>
+            {sellerIban !== null && (
+              <>
+                {' '}
+                · QR platba:{' '}
+                {qrReady ? (
+                  <span className="ok">IBAN OK</span>
+                ) : (
+                  <span className="err">chýba IBAN</span>
+                )}
+              </>
+            )}
           </p>
         </div>
         <div className="row">
@@ -126,6 +150,13 @@ export default function InvoiceDetailPage() {
           )}
         </div>
       </div>
+
+      {sellerIban !== null && !qrReady && (
+        <p className="sample-banner" style={{ marginBottom: '1rem' }}>
+          PDF sa stiahne aj bez IBAN, ale <strong>QR platba (EPC)</strong> sa nevygeneruje.{' '}
+          <Link href="/app/settings">Doplňte IBAN v profile</Link>.
+        </p>
+      )}
 
       <form className="panel" onSubmit={save}>
         {msg && <p className="ok">{msg}</p>}
