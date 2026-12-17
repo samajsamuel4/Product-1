@@ -434,8 +434,14 @@ section.block {
 
 @media (min-width: 720px) {
   .plans {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.25rem;
+  }
+}
+
+@media (min-width: 720px) and (max-width: 900px) {
+  .plans {
+    grid-template-columns: 1fr;
   }
 }
 

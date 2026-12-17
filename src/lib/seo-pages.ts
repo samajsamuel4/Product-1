@@ -39,7 +39,7 @@ export const seoFakturaciaFreelancer: SeoPageContent = {
     'Bez karty počas free bety',
     'Draft vždy pred odoslaním',
     'Zoznam faktúr so stavmi',
-    'Neskôr Solo od 9 € — teraz zadarmo',
+    'Free beta teraz (draft + PDF + e-mail) · Solo/Studio neskôr',
   ],
   cta: 'Skúsiť zadarmo',
   related: [
