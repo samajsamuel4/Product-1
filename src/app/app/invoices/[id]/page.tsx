@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { invoiceSendErrorMessage } from '@/lib/send-errors'
 import '../../../app.css'
 
 type Invoice = {
@@ -17,6 +18,10 @@ type Invoice = {
   vat_rate: number
   notes: string
   line_items: { description: string; qty: number; unit_price: number }[]
+}
+
+function looksLikeEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 }
 
 export default function InvoiceDetailPage() {
@@ -40,6 +45,8 @@ export default function InvoiceDetailPage() {
   useEffect(() => {
     void load()
   }, [id])
+
+  const clientEmailOk = invoice ? looksLikeEmail(invoice.client_email || '') : false
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -65,22 +72,42 @@ export default function InvoiceDetailPage() {
   }
 
   async function send() {
-    setLoading(true)
     setErr('')
     setMsg('')
+    if (!invoice) return
+    if (!looksLikeEmail(invoice.client_email || '')) {
+      setErr(invoiceSendErrorMessage('missing_email'))
+      return
+    }
+    setLoading(true)
     try {
+      // Persist latest email before send so the API sees the form values.
+      const saveRes = await fetch(`/api/invoices/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(invoice),
+      })
+      if (!saveRes.ok) {
+        setErr('Pred odoslaním sa nepodarilo uložiť zmeny. Skúste Uložiť zmeny.')
+        return
+      }
+      const saved = await saveRes.json()
+      if (saved.invoice) setInvoice(saved.invoice)
+
       const res = await fetch(`/api/invoices/${id}/send`, { method: 'POST' })
       const data = await res.json()
       if (!res.ok) {
-        setErr('Odoslanie zlyhalo.')
+        setErr(invoiceSendErrorMessage(data.error))
         return
       }
       setInvoice(data.invoice)
       setMsg(
         data.mocked
-          ? 'Odoslané v sample móde (Resend nie je nastavený). PDF je pripravené.'
+          ? 'Odoslané v sample móde (Resend nie je nastavený). PDF je pripravené — stiahnite ho alebo nastavte RESEND_API_KEY.'
           : 'E-mail s PDF odoslaný klientovi.',
       )
+    } catch {
+      setErr(invoiceSendErrorMessage(undefined))
     } finally {
       setLoading(false)
     }
@@ -116,7 +143,17 @@ export default function InvoiceDetailPage() {
           <a className="btn btn-ghost" href={`/api/invoices/${id}/pdf`}>
             Stiahnuť PDF
           </a>
-          <button className="btn btn-primary" type="button" onClick={send} disabled={loading}>
+          <button
+            className="btn btn-primary"
+            type="button"
+            onClick={send}
+            disabled={loading}
+            title={
+              clientEmailOk
+                ? 'Odoslať PDF na e-mail klienta'
+                : 'Najprv doplňte e-mail klienta'
+            }
+          >
             Poslať e-mail
           </button>
           {invoice.status !== 'paid' && (
@@ -126,6 +163,12 @@ export default function InvoiceDetailPage() {
           )}
         </div>
       </div>
+
+      {!clientEmailOk && (
+        <p className="sample-banner" style={{ marginBottom: '1rem' }}>
+          Na odoslanie e-mailu doplňte e-mail klienta nižšie. PDF môžete stiahnuť kedykoľvek.
+        </p>
+      )}
 
       <form className="panel" onSubmit={save}>
         {msg && <p className="ok">{msg}</p>}
@@ -139,11 +182,13 @@ export default function InvoiceDetailPage() {
             />
           </label>
           <label className="field">
-            E-mail
+            E-mail klienta
             <input
               type="email"
               value={invoice.client_email}
               onChange={(e) => setInvoice({ ...invoice, client_email: e.target.value })}
+              placeholder="klient@firma.sk"
+              aria-invalid={!clientEmailOk}
             />
           </label>
           <label className="field">
