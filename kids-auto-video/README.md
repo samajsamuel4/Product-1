@@ -60,10 +60,11 @@ npm run generate -- --lang de "Robot Beep rettet den Tag"
 npm run generate -- --slug robot-story-ep2 "Robot Beep a stratená hviezda"
 ```
 
-Batch robot episodes:
+Batch robot episodes (writes `out/batch-manifest.json`):
 
 ```bash
 npm run batch -- --preset robot --lang sk
+npm run batch -- --preset robot --lang de --limit 2 --no-upload
 ```
 
 ## How 3D render works

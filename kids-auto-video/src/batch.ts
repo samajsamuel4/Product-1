@@ -1,5 +1,11 @@
-import { readFile } from "node:fs/promises";
-import { allPresetTopics, type Lang, type PresetId, listPresetTopics } from "./presets.js";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import {
+  allPresetTopics,
+  type Lang,
+  type PresetId,
+  listPresetTopics,
+} from "./presets.js";
 import { generateVideo, type GenerateResult } from "./generate.js";
 import { isSafeTopic } from "./safety.js";
 
@@ -12,11 +18,14 @@ export interface BatchOptions {
   keepWork?: boolean;
   upload?: boolean;
   continueOnError?: boolean;
+  /** Cap how many topics to render (useful for smoke / DE samples) */
+  limit?: number;
 }
 
 export interface BatchResult {
   ok: GenerateResult[];
   failed: { topic: string; error: string }[];
+  manifestPath?: string;
 }
 
 export async function loadTopicsFromFile(file: string): Promise<string[]> {
@@ -43,8 +52,14 @@ export async function runBatch(opts: BatchOptions): Promise<BatchResult> {
     throw new Error("Batch needs --topics, --file, or --preset");
   }
 
+  if (opts.limit && opts.limit > 0) {
+    topics = topics.slice(0, opts.limit);
+  }
+
   const ok: GenerateResult[] = [];
   const failed: { topic: string; error: string }[] = [];
+  const outDir = path.resolve(opts.outDir ?? "out");
+  await mkdir(outDir, { recursive: true });
 
   for (const topic of topics) {
     if (!isSafeTopic(topic)) {
@@ -56,7 +71,7 @@ export async function runBatch(opts: BatchOptions): Promise<BatchResult> {
       const result = await generateVideo({
         topic,
         lang,
-        outDir: opts.outDir,
+        outDir,
         keepWork: opts.keepWork,
         upload: opts.upload,
       });
@@ -70,5 +85,29 @@ export async function runBatch(opts: BatchOptions): Promise<BatchResult> {
     }
   }
 
-  return { ok, failed };
+  const manifestPath = path.join(outDir, "batch-manifest.json");
+  await writeFile(
+    manifestPath,
+    JSON.stringify(
+      {
+        lang,
+        preset: opts.preset ?? null,
+        generatedAt: new Date().toISOString(),
+        ok: ok.map((r) => ({
+          topic: r.topic,
+          title: r.title,
+          mp4: r.mp4Path,
+          srt: r.srtPath,
+          durationSeconds: Number(r.durationSeconds.toFixed(2)),
+          tts: r.ttsProvider,
+        })),
+        failed,
+      },
+      null,
+      2,
+    ),
+    "utf8",
+  );
+
+  return { ok, failed, manifestPath };
 }
