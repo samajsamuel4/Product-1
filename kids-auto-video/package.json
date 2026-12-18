@@ -1,6 +1,6 @@
 {
   "name": "kids-auto-video",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Kids short-form auto-video (SK/DE): topic → robot drama script → TTS → 3D frames → MP4",
   "main": "dist/cli.js",
   "scripts": {
