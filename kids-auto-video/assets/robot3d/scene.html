@@ -409,10 +409,11 @@
           eyeMatR.color = new THREE.Color(0xff8a6a);
           core.material.emissive = new THREE.Color(0xff4444);
         } else {
-          eyeMatL.emissive = new THREE.Color(0x22d3ee);
-          eyeMatR.emissive = new THREE.Color(0x22d3ee);
-          eyeMatL.color = new THREE.Color(0x66f0ff);
-          eyeMatR.color = new THREE.Color(0x66f0ff);
+          const s = skins[currentSkin] || skins.beep;
+          eyeMatL.emissive = new THREE.Color(s.eyeE);
+          eyeMatR.emissive = new THREE.Color(s.eyeE);
+          eyeMatL.color = new THREE.Color(s.eye);
+          eyeMatR.color = new THREE.Color(s.eye);
           core.material.emissive = new THREE.Color(0xffcc33);
         }
         (poses[name] || poses.setup)();
@@ -544,7 +545,54 @@
         renderer.render(scene, camera);
       }
 
+      const skins = {
+        beep: {
+          torso: 0x63b3ed,
+          panel: 0x1a365d,
+          panelE: 0x0bc5ea,
+          fin: 0x4299e1,
+          eye: 0x66f0ff,
+          eyeE: 0x22d3ee,
+          hand: 0xffe566,
+          antenna: 0xff2d95,
+        },
+        zip: {
+          torso: 0x68d391,
+          panel: 0x22543d,
+          panelE: 0x9ae6b4,
+          fin: 0x48bb78,
+          eye: 0xffe566,
+          eyeE: 0xf6e05e,
+          hand: 0xff9f1c,
+          antenna: 0xed8936,
+        },
+      };
+      let currentSkin = "beep";
+
+      function applySkin(name) {
+        currentSkin = skins[name] ? name : "beep";
+        const s = skins[currentSkin];
+        torso.material.color.setHex(s.torso);
+        chestPanel.material.color.setHex(s.panel);
+        chestPanel.material.emissive.setHex(s.panelE);
+        leftFin.material.color.setHex(s.fin);
+        rightFin.material.color.setHex(s.fin);
+        eyeMatL.color.setHex(s.eye);
+        eyeMatR.color.setHex(s.eye);
+        eyeMatL.emissive.setHex(s.eyeE);
+        eyeMatR.emissive.setHex(s.eyeE);
+        leftHand.material.color.setHex(s.hand);
+        rightHand.material.color.setHex(s.hand);
+        leftHand.material.emissive.setHex(s.hand);
+        rightHand.material.emissive.setHex(s.hand);
+        antennaBall.material.color.setHex(s.antenna);
+        antennaBall.material.emissive.setHex(s.antenna);
+      }
+
       // Boot
+      const bootSkin =
+        new URLSearchParams(location.search).get("skin") || "beep";
+      applySkin(bootSkin);
       applyMood("setup");
       setStoryTime(0);
       renderFrame();
@@ -556,6 +604,10 @@
         },
         setTime: (t) => {
           setStoryTime(t);
+          renderFrame();
+        },
+        setSkin: (name) => {
+          applySkin(name);
           renderFrame();
         },
         render: renderFrame,

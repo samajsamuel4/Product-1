@@ -12,7 +12,7 @@ program
   .description(
     "Kids auto-video (SK/DE): topic → script → TTS → captions → vertical MP4",
   )
-  .version("0.4.2");
+  .version("0.4.3");
 
 program
   .command("generate")

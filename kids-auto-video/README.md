@@ -65,7 +65,11 @@ Batch robot episodes (writes `out/batch-manifest.json`):
 ```bash
 npm run batch -- --preset robot --lang sk
 npm run batch -- --preset robot --lang de --limit 2 --no-upload
+npm run generate -- --lang de --slug robot-story-ep4-zip "Robot Zip und der dunkle Stein"
 ```
+
+Skins: **Beep** (cyan) vs **Zip** (lime) — picked from hero name in the topic.
+
 
 ## How 3D render works
 

@@ -41,8 +41,11 @@ export async function renderRobot3dFrames(opts: {
   durationSeconds: number;
   scenes: SceneBeat[];
   fps?: number;
+  /** Visual skin: beep (cyan) or zip (lime) */
+  skin?: "beep" | "zip";
 }): Promise<Robot3dResult> {
   const fps = opts.fps ?? 30;
+  const skin = opts.skin === "zip" ? "zip" : "beep";
   const framesDir = path.join(opts.workDir, "robot-frames");
   await mkdir(framesDir, { recursive: true });
 
@@ -73,6 +76,8 @@ export async function renderRobot3dFrames(opts: {
     String(fps),
     "--beats",
     beatsPath,
+    "--skin",
+    skin,
   ]);
 
   if (code !== 0) {

@@ -139,6 +139,22 @@ function skRobotStory(topic: string): {
     };
   }
 
+  // Episode: dark stone / blocker
+  if (/kameň|kamen|stein|stone|block/i.test(lower)) {
+    return {
+      title,
+      heroName: hero,
+      hookText: `POZOR!`,
+      lines: [
+        line(`Temný kameň! ${hero}!`, lang, "hook"),
+        line(`${hero} letí k žiare.`, lang, "setup"),
+        line(`Kameň rastie! Cesta mizne!`, lang, "conflict"),
+        line(`BUM! ${hero} ho rozbije!`, lang, "resolve"),
+        line(`Voľná dráha! Ešte raz!`, lang, "outro"),
+      ],
+    };
+  }
+
   // Default rescue adventure
   return {
     title,
@@ -227,6 +243,22 @@ function deRobotStory(topic: string): {
     };
   }
 
+  // Episode: dark stone / blocker
+  if (/stein|stone|kameň|kamen|block/i.test(lower)) {
+    return {
+      title,
+      heroName: hero,
+      hookText: `ACHTUNG!`,
+      lines: [
+        line(`Dunkler Stein! ${hero}!`, lang, "hook"),
+        line(`${hero} fliegt zum Licht.`, lang, "setup"),
+        line(`Der Stein wächst! Weg weg!`, lang, "conflict"),
+        line(`BUM! ${hero} sprengt ihn!`, lang, "resolve"),
+        line(`Frei! Nochmal!`, lang, "outro"),
+      ],
+    };
+  }
+
   return {
     title,
     heroName: hero,
@@ -243,11 +275,12 @@ function deRobotStory(topic: string): {
 
 export function buildScript(topic: string, lang: Lang): VideoScript {
   const built = lang === "de" ? deRobotStory(topic) : skRobotStory(topic);
+  // Period joins give Edge TTS natural beat pauses (clearer kids pacing)
   return {
     title: built.title,
     lang,
     lines: built.lines,
-    fullText: built.lines.map((l) => l.text).join(" "),
+    fullText: built.lines.map((l) => l.text.replace(/[.!?]+$/, "")).join(". ") + ".",
     hookText: built.hookText,
     heroName: built.heroName,
   };

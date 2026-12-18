@@ -101,11 +101,13 @@ export async function generateVideo(
   );
 
   // 3D robot plate (Three.js + headless Chrome) — story phases from beats
+  const skin = /zip/i.test(script.heroName) ? "zip" : "beep";
   const robot = await renderRobot3dFrames({
     workDir,
     durationSeconds: tts.durationSeconds + 0.2,
     scenes,
     fps: 30,
+    skin,
   });
 
   await renderMp4({
