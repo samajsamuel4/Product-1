@@ -28,6 +28,8 @@ export interface VideoScript {
   hookText: string;
   /** Friendly robot name used in narration */
   heroName: string;
+  /** Optional 3D letter prop (alphabet episodes) */
+  letter?: string;
 }
 
 function estimateSeconds(text: string, lang: Lang): number {
@@ -56,6 +58,19 @@ function heroFromTopic(topic: string): string {
   return "Beep";
 }
 
+/** Prefer explicit "Buchstabe A" / "písmeno B", else trailing single letter. */
+export function letterFromTopic(topic: string): string | undefined {
+  const labeled = topic.match(
+    /(?:písmeno|buchstabe|letter|abeced\w*)\s*([A-Za-zÄÖÜäöüßÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽáäčďéíĺľňóôŕšťúýž])/i,
+  );
+  if (labeled?.[1]) return labeled[1].toUpperCase();
+  const trailing = topic.trim().match(
+    /\b([A-Za-zÄÖÜÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ])\s*$/u,
+  );
+  if (trailing?.[1]) return trailing[1].toUpperCase();
+  return undefined;
+}
+
 /**
  * Friendly robot adventure: setup → conflict → resolve.
  * First second still hits a viral hook word.
@@ -65,6 +80,7 @@ function skRobotStory(topic: string): {
   heroName: string;
   lines: ScriptLine[];
   title: string;
+  letter?: string;
 } {
   const lang: Lang = "sk";
   const hero = heroFromTopic(topic);
@@ -72,22 +88,18 @@ function skRobotStory(topic: string): {
   const lower = topic.toLowerCase();
 
   if (/písmeno|abeced|letter|buchstabe/i.test(topic)) {
-    const letter =
-      (
-        topic.match(
-          /[A-Za-zÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽáäčďéíĺľňóôŕšťúýž]/,
-        )?.[0] ?? "A"
-      ).toUpperCase();
+    const letter = letterFromTopic(topic) ?? "A";
     return {
       title,
       heroName: hero,
-      hookText: `POZOR!`,
+      hookText: `${letter}!`,
+      letter,
       lines: [
-        line(`${hero} hľadá ${letter}!`, lang, "hook"),
-        line(`${hero} svieti a hľadá.`, lang, "setup"),
+        line(`Hľadáme ${letter}!`, lang, "hook"),
+        line(`${hero} svieti. Kde je ${letter}?`, lang, "setup"),
         line(`${letter} zmizlo! Pomôž!`, lang, "conflict"),
-        line(`${letter}! ${letter}! Áno!`, lang, "resolve"),
-        line(`Výhra! Ešte raz!`, lang, "outro"),
+        line(`Tu je ${letter}! BEEP!`, lang, "resolve"),
+        line(`Áno! Ešte raz!`, lang, "outro"),
       ],
     };
   }
@@ -192,6 +204,7 @@ function deRobotStory(topic: string): {
   heroName: string;
   lines: ScriptLine[];
   title: string;
+  letter?: string;
 } {
   const lang: Lang = "de";
   const hero = heroFromTopic(topic);
@@ -199,18 +212,18 @@ function deRobotStory(topic: string): {
   const lower = topic.toLowerCase();
 
   if (/buchstabe|alphabet|písmeno/i.test(topic)) {
-    const letter =
-      (topic.match(/[A-Za-zÄÖÜäöüß]/)?.[0] ?? "A").toUpperCase();
+    const letter = letterFromTopic(topic) ?? "A";
     return {
       title,
       heroName: hero,
-      hookText: `ACHTUNG!`,
+      hookText: `${letter}!`,
+      letter,
       lines: [
-        line(`${hero} sucht ${letter}!`, lang, "hook"),
-        line(`${hero} leuchtet und sucht.`, lang, "setup"),
-        line(`${letter} ist weg! Hilf mit!`, lang, "conflict"),
-        line(`${letter}! ${letter}! Ja!`, lang, "resolve"),
-        line(`Sieg! Nochmal!`, lang, "outro"),
+        line(`Wir suchen ${letter}!`, lang, "hook"),
+        line(`${hero} leuchtet. Wo ist ${letter}?`, lang, "setup"),
+        line(`${letter} ist weg! Hilf!`, lang, "conflict"),
+        line(`Da ist ${letter}! BEEP!`, lang, "resolve"),
+        line(`Ja! Nochmal!`, lang, "outro"),
       ],
     };
   }
@@ -316,5 +329,6 @@ export function buildScript(topic: string, lang: Lang): VideoScript {
     fullText: built.lines.map((l) => l.text.replace(/[.!?]+$/, "")).join(". ") + ".",
     hookText: built.hookText,
     heroName: built.heroName,
+    letter: built.letter,
   };
 }
