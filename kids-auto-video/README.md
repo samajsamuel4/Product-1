@@ -66,9 +66,12 @@ Batch robot episodes (writes `out/batch-manifest.json`):
 npm run batch -- --preset robot --lang sk
 npm run batch -- --preset robot --lang de --limit 2 --no-upload
 npm run generate -- --lang de --slug robot-story-ep4-zip "Robot Zip und der dunkle Stein"
+npm run generate -- --lang sk --slug robot-story-ep5-race "Robot Zip na svetelnej dráhe"
 ```
 
 Skins: **Beep** (cyan) vs **Zip** (lime) — picked from hero name in the topic.
+
+Audio drama: hook pop + conflict/resolve smash booms, music sidechain-ducked under voice.
 
 
 ## How 3D render works

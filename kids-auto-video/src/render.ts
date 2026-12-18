@@ -121,6 +121,16 @@ export async function renderMp4(opts: RenderOptions): Promise<string> {
       ? `[titled]${dramaPops.join(",")}[popped]`
       : `[titled]copy[popped]`;
 
+  const boomPath = path.join(ROOT, "assets/audio/smash-boom.wav");
+  const popPath = path.join(ROOT, "assets/audio/hook-pop.wav");
+  await access(boomPath);
+  await access(popPath);
+
+  const conflictAt = conflictLabel?.start ?? 2.2;
+  const resolveAt = resolveLabel?.start ?? Math.max(conflictAt + 2.5, 6);
+  const boomMs = Math.max(0, Math.round(conflictAt * 1000));
+  const winMs = Math.max(0, Math.round(resolveAt * 1000));
+
   const filterGraph = [
     // 3D plate already carries drama lighting; light punch + captions
     `[0:v]format=yuv420p,eq=saturation=1.12:brightness=0.02[base]`,
@@ -129,9 +139,15 @@ export async function renderMp4(opts: RenderOptions): Promise<string> {
     `[flashed]drawbox=x=390:y=120:w=300:h=70:color=0xFFE566@0.95:t=fill:enable='lt(t\\,1.5)',drawtext=fontfile=${font}:text='${badge}':fontsize=48:fontcolor=0x1a1a1a:x=(w-text_w)/2:y=132:enable='lt(t\\,1.5)',drawtext=fontfile=${font}:text='${title}':fontsize=52:fontcolor=0xFFE566:borderw=10:bordercolor=0x1a1a1a:x=(w-text_w)/2:y=210:enable='lt(t\\,1.7)'[titled]`,
     afterPops,
     `[popped]ass='${ass}':fontsdir='${fontsDir}'[vout]`,
-    `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05[voice]`,
-    `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.3,aloop=loop=-1:size=2e+09[bed]`,
-    `[voice][bed]amix=inputs=2:duration=first:dropout_transition=0[aout]`,
+    `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.08,asplit=2[voice][voiceSC]`,
+    `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.34,aloop=loop=-1:size=2e+09[bedraw]`,
+    // Duck music under dialogue so kids hear the story beats
+    `[bedraw][voiceSC]sidechaincompress=threshold=0.06:ratio=7:attack=40:release=280:makeup=1.05[bed]`,
+    `[3:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=2[b0][b1]`,
+    `[b0]adelay=${boomMs}|${boomMs},volume=1.85[boom]`,
+    `[b1]adelay=${winMs}|${winMs},volume=1.55[win]`,
+    `[4:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,adelay=60|60,volume=1.25[pop]`,
+    `[voice][bed][boom][win][pop]amix=inputs=5:duration=first:dropout_transition=0:normalize=0[aout]`,
   ].join(";");
 
   await runFfmpeg([
@@ -145,6 +161,10 @@ export async function renderMp4(opts: RenderOptions): Promise<string> {
     "-1",
     "-i",
     music,
+    "-i",
+    boomPath,
+    "-i",
+    popPath,
     "-filter_complex",
     filterGraph,
     "-map",

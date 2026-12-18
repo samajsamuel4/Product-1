@@ -123,8 +123,25 @@ function skRobotStory(topic: string): {
     };
   }
 
+  // Episode: light-path race (check before generic path/bridge)
+  // Match stem forms: dráha/dráhe/dráhu, sveteln*
+  if (/dráh|sveteln|lichtbahn|race|závod|turbo|rýchl/i.test(lower)) {
+    return {
+      title,
+      heroName: hero,
+      hookText: `ŠTART!`,
+      lines: [
+        line(`Štart! ${hero} turbo!`, lang, "hook"),
+        line(`Svetelná dráha žiari.`, lang, "setup"),
+        line(`Zákruta! Príliš rýchlo!`, lang, "conflict"),
+        line(`BEEP! ${hero} drží kurz!`, lang, "resolve"),
+        line(`Cieľ! Ešte raz!`, lang, "outro"),
+      ],
+    };
+  }
+
   // Episode: bridge / path
-  if (/most|cest|bridge|weg|dráha|bahn/i.test(lower)) {
+  if (/most|cest|bridge|weg|bahn/i.test(lower)) {
     return {
       title,
       heroName: hero,
@@ -224,6 +241,22 @@ function deRobotStory(topic: string): {
         line(`Ein dunkler Stein deckt ihn!`, lang, "conflict"),
         line(`BEEP! Stein bricht! Stern leuchtet!`, lang, "resolve"),
         line(`Tanzen! Nochmal!`, lang, "outro"),
+      ],
+    };
+  }
+
+  // Episode: light-path race (before generic path/bridge)
+  if (/lichtbahn|dráha|race|rennen|turbo|schnell/i.test(lower)) {
+    return {
+      title,
+      heroName: hero,
+      hookText: `START!`,
+      lines: [
+        line(`Start! ${hero} Turbo!`, lang, "hook"),
+        line(`Die Lichtbahn leuchtet.`, lang, "setup"),
+        line(`Kurve! Zu schnell!`, lang, "conflict"),
+        line(`BEEP! ${hero} hält Kurs!`, lang, "resolve"),
+        line(`Ziel! Nochmal!`, lang, "outro"),
       ],
     };
   }

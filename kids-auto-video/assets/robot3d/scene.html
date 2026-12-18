@@ -456,10 +456,13 @@
           rightArmPivot.rotation.x = -0.25 + Math.cos(storyT * 4.5) * 0.55;
           plank.position.y = -0.95 + Math.sin(storyT * 3) * 0.03;
         } else if (phase === "conflict") {
+          // Hard handheld shake — viral conflict punch
+          const shake =
+            local < 0.35 ? (1 - local / 0.35) * 0.22 : 0.06;
           camera.position.set(
-            0.15 + Math.sin(storyT * 6) * 0.08,
-            1.6,
-            4.0,
+            0.15 + Math.sin(storyT * 28) * shake,
+            1.6 + Math.cos(storyT * 31) * shake * 0.7,
+            3.75 + Math.sin(storyT * 19) * shake * 0.4,
           );
           threat.rotation.x = storyT * 2.1;
           threat.rotation.y = storyT * 2.6;
