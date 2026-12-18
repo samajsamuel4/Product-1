@@ -12,7 +12,7 @@ program
   .description(
     "Kids auto-video (SK/DE): topic → script → TTS → captions → vertical MP4",
   )
-  .version("0.1.0");
+  .version("0.4.2");
 
 program
   .command("generate")
@@ -63,6 +63,7 @@ program
   .option("--keep-work", "Keep intermediate files", false)
   .option("--no-upload", "Skip upload hook")
   .option("--continue-on-error", "Do not stop on first failure", false)
+  .option("--limit <n>", "Only render first N topics", (v) => Number(v))
   .action(async (opts) => {
     const lang = (opts.lang as Lang) === "de" ? "de" : "sk";
     const topics = opts.topics
@@ -81,6 +82,7 @@ program
       keepWork: Boolean(opts.keepWork),
       upload: opts.upload !== false,
       continueOnError: Boolean(opts.continueOnError),
+      limit: opts.limit ? Number(opts.limit) : undefined,
     });
     console.log(
       JSON.stringify(
@@ -88,6 +90,7 @@ program
           generated: result.ok.length,
           failed: result.failed.length,
           files: result.ok.map((r) => r.mp4Path),
+          manifest: result.manifestPath,
           errors: result.failed,
         },
         null,
