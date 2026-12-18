@@ -29,6 +29,7 @@ function parseArgs(argv) {
     fps: 30,
     beats: null,
     skin: "beep",
+    letter: "",
   };
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
@@ -37,6 +38,11 @@ function parseArgs(argv) {
     else if (a === "--fps") out.fps = Number(argv[++i]);
     else if (a === "--beats") out.beats = path.resolve(argv[++i]);
     else if (a === "--skin") out.skin = String(argv[++i] || "beep").toLowerCase();
+    else if (a === "--letter")
+      out.letter = String(argv[++i] || "")
+        .trim()
+        .slice(0, 1)
+        .toUpperCase();
   }
   return out;
 }
@@ -115,8 +121,11 @@ async function main() {
     const page = await browser.newPage();
     await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
     const skin = args.skin === "zip" ? "zip" : "beep";
+    const letter = args.letter || "";
+    const qs = new URLSearchParams({ skin });
+    if (letter) qs.set("letter", letter);
     await page.goto(
-      `http://127.0.0.1:${port}/assets/robot3d/scene.html?skin=${skin}`,
+      `http://127.0.0.1:${port}/assets/robot3d/scene.html?${qs}`,
       {
         waitUntil: "networkidle0",
         timeout: 60000,
@@ -126,6 +135,9 @@ async function main() {
       timeout: 30000,
     });
     await page.evaluate((s) => window.RobotScene.setSkin(s), skin);
+    if (letter) {
+      await page.evaluate((ch) => window.RobotScene.setLetter(ch), letter);
+    }
 
     const totalFrames = Math.max(1, Math.round(args.duration * args.fps));
     let lastPhase = "";

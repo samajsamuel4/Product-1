@@ -301,6 +301,65 @@
       railR.position.z = 1.4;
       bridge.add(railL, railR);
 
+      // Floating alphabet letter tile (CanvasTexture — no font files needed)
+      const letterGroup = new THREE.Group();
+      letterGroup.visible = false;
+      scene.add(letterGroup);
+      const letterCanvas = document.createElement("canvas");
+      letterCanvas.width = 512;
+      letterCanvas.height = 512;
+      const letterCtx = letterCanvas.getContext("2d");
+      const letterTex = new THREE.CanvasTexture(letterCanvas);
+      letterTex.colorSpace = THREE.SRGBColorSpace;
+      const letterMat = new THREE.MeshStandardMaterial({
+        map: letterTex,
+        emissiveMap: letterTex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.45,
+        metalness: 0.15,
+        roughness: 0.35,
+      });
+      const letterBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 1.15, 0.2),
+        letterMat,
+      );
+      letterBoard.castShadow = true;
+      letterGroup.add(letterBoard);
+      let activeLetter = "";
+      function paintLetter(ch) {
+        if (!letterCtx) return;
+        letterCtx.fillStyle = "#1a1a2e";
+        letterCtx.fillRect(0, 0, 512, 512);
+        letterCtx.fillStyle = "#ffe566";
+        if (typeof letterCtx.roundRect === "function") {
+          letterCtx.beginPath();
+          letterCtx.roundRect(36, 36, 440, 440, 48);
+          letterCtx.fill();
+        } else {
+          letterCtx.fillRect(48, 48, 416, 416);
+        }
+        letterCtx.fillStyle = "#1a1a2e";
+        letterCtx.font = "bold 320px sans-serif";
+        letterCtx.textAlign = "center";
+        letterCtx.textBaseline = "middle";
+        letterCtx.fillText(String(ch || "?").slice(0, 1), 256, 278);
+        letterTex.needsUpdate = true;
+      }
+      function setLetter(ch) {
+        activeLetter = String(ch || "")
+          .trim()
+          .slice(0, 1)
+          .toUpperCase();
+        if (!activeLetter) {
+          letterGroup.visible = false;
+          return;
+        }
+        paintLetter(activeLetter);
+        letterGroup.visible = true;
+        letterGroup.position.set(1.15, 1.15, 0.35);
+        letterGroup.scale.setScalar(1);
+      }
+
       const starField = new THREE.Group();
       scene.add(starField);
       for (let i = 0; i < 40; i++) {
@@ -383,12 +442,26 @@
         threat.scale.setScalar(1);
         threatBaseScale = 1;
         // Bridge: intact in setup/outro, broken in conflict, rebuilt in resolve
-        bridge.visible = name !== "hook";
+        // (hidden during alphabet letter hunts so the tile owns the frame)
+        bridge.visible = !activeLetter && name !== "hook";
         plank.rotation.z = 0;
         plank.position.set(0, -0.95, 1.1);
         if (name === "conflict") {
           plank.rotation.z = 0.55;
           plank.position.set(0.4, -1.15, 1.1);
+        }
+        // Letter: visible setup/resolve/outro; vanishes in conflict (kids drama)
+        if (activeLetter) {
+          letterGroup.visible = name !== "conflict" && name !== "hook";
+          letterGroup.scale.setScalar(name === "resolve" ? 1.25 : 1);
+          letterGroup.position.set(
+            name === "resolve" ? 0.55 : 1.15,
+            name === "resolve" ? 1.35 : 1.15,
+            0.35,
+          );
+          if (name === "conflict") threat.visible = true;
+        } else {
+          letterGroup.visible = false;
         }
         const sparkOn =
           name === "resolve" || name === "outro" || name === "hook";
@@ -455,6 +528,10 @@
           leftArmPivot.rotation.x = -0.25 + Math.sin(storyT * 4.5) * 0.55;
           rightArmPivot.rotation.x = -0.25 + Math.cos(storyT * 4.5) * 0.55;
           plank.position.y = -0.95 + Math.sin(storyT * 3) * 0.03;
+          if (letterGroup.visible) {
+            letterGroup.position.y = 1.15 + Math.sin(storyT * 3.2) * 0.12;
+            letterGroup.rotation.y = Math.sin(storyT * 1.6) * 0.35;
+          }
         } else if (phase === "conflict") {
           // Hard handheld shake — viral conflict punch
           const shake =
@@ -508,6 +585,12 @@
           rightArmPivot.rotation.z = 0.35 + Math.cos(storyT * 8) * 0.3;
           leftArmPivot.rotation.x = -1.15;
           rightArmPivot.rotation.x = -1.15;
+          if (letterGroup.visible) {
+            const pop = Math.min(1, local / 0.55);
+            letterGroup.scale.setScalar(0.4 + pop * 0.95);
+            letterGroup.rotation.y = storyT * 2.4;
+            letterGroup.position.set(0.45, 1.25 + Math.sin(storyT * 6) * 0.08, 0.5);
+          }
           for (const s of sparkMeshes) {
             if (!s.mesh.visible) continue;
             s.mesh.position.addScaledVector(s.v, 0.022);
@@ -593,9 +676,11 @@
       }
 
       // Boot
-      const bootSkin =
-        new URLSearchParams(location.search).get("skin") || "beep";
+      const bootParams = new URLSearchParams(location.search);
+      const bootSkin = bootParams.get("skin") || "beep";
+      const bootLetter = bootParams.get("letter") || "";
       applySkin(bootSkin);
+      if (bootLetter) setLetter(bootLetter);
       applyMood("setup");
       setStoryTime(0);
       renderFrame();
@@ -611,6 +696,10 @@
         },
         setSkin: (name) => {
           applySkin(name);
+          renderFrame();
+        },
+        setLetter: (ch) => {
+          setLetter(ch);
           renderFrame();
         },
         render: renderFrame,

@@ -108,6 +108,7 @@ export async function generateVideo(
     scenes,
     fps: 30,
     skin,
+    letter: script.letter,
   });
 
   await renderMp4({

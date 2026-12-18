@@ -43,9 +43,12 @@ export async function renderRobot3dFrames(opts: {
   fps?: number;
   /** Visual skin: beep (cyan) or zip (lime) */
   skin?: "beep" | "zip";
+  /** Optional alphabet letter tile in the 3D scene */
+  letter?: string;
 }): Promise<Robot3dResult> {
   const fps = opts.fps ?? 30;
   const skin = opts.skin === "zip" ? "zip" : "beep";
+  const letter = (opts.letter || "").trim().slice(0, 1).toUpperCase();
   const framesDir = path.join(opts.workDir, "robot-frames");
   await mkdir(framesDir, { recursive: true });
 
@@ -66,7 +69,7 @@ export async function renderRobot3dFrames(opts: {
   );
 
   const scriptPath = path.join(ROOT, "scripts/render_robot3d.mjs");
-  const { code, stdout, stderr } = await run("node", [
+  const args = [
     scriptPath,
     "--out",
     framesDir,
@@ -78,7 +81,9 @@ export async function renderRobot3dFrames(opts: {
     beatsPath,
     "--skin",
     skin,
-  ]);
+  ];
+  if (letter) args.push("--letter", letter);
+  const { code, stdout, stderr } = await run("node", args);
 
   if (code !== 0) {
     throw new Error(
