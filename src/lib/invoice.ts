@@ -1,6 +1,9 @@
 import { sql, newId } from './db'
 import type { User } from './auth'
 import { planLimit, isTrialActive } from './auth'
+import { computeTotals } from './totals'
+
+export { computeTotals }
 
 export type LineItem = {
   description: string
@@ -28,17 +31,6 @@ export type Invoice = {
   paid_at: string | null
   created_at: string
   updated_at: string
-}
-
-export function computeTotals(items: LineItem[], vatRate: number) {
-  const net = items.reduce((s, i) => s + i.qty * i.unit_price, 0)
-  const vat = Math.round(net * (vatRate / 100) * 100) / 100
-  const gross = Math.round((net + vat) * 100) / 100
-  return {
-    net: Math.round(net * 100) / 100,
-    vat,
-    gross,
-  }
 }
 
 function parseItems(raw: unknown): LineItem[] {
