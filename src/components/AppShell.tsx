@@ -7,9 +7,11 @@ import '../app/app.css'
 export default function AppShell({
   children,
   email,
+  emailVerified = true,
 }: {
   children: React.ReactNode
   email?: string
+  emailVerified?: boolean
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -45,7 +47,15 @@ export default function AppShell({
           </button>
         </nav>
       </header>
-      <main className="app-main">{children}</main>
+      <main className="app-main">
+        {!emailVerified && (
+          <p className="sample-banner">
+            Free beta: účet je prihlásený, ale e-mail ešte nie je overený. Draft a PDF fungujú.
+            Odoslanie faktúry klientovi vyžaduje overený e-mail (Resend).
+          </p>
+        )}
+        {children}
+      </main>
     </div>
   )
 }

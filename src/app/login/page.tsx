@@ -73,9 +73,7 @@ function LoginForm() {
         setError(
           data.error === 'invalid_credentials'
             ? 'Nesprávny e-mail alebo heslo.'
-            : data.error === 'email_unverified'
-              ? 'Najprv overte e-mail a nastavte heslo.'
-              : data.error === 'rate_limited'
+            : data.error === 'rate_limited'
                 ? 'Príliš veľa pokusov. Skúste o chvíľu.'
                 : 'Skúste znova.',
         )
@@ -144,7 +142,7 @@ function LoginForm() {
             </p>
           )}
           <button className="btn btn-primary" disabled={loading} type="submit">
-            {loading ? '…' : mode === 'login' ? 'Prihlásiť' : 'Poslať overenie'}
+            {loading ? '…' : mode === 'login' ? 'Prihlásiť' : 'Vytvoriť účet'}
           </button>
         </form>
         <p className="muted" style={{ marginTop: '1rem' }}>

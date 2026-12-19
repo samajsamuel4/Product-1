@@ -18,6 +18,7 @@ export type User = {
   trial_ends_at: string
   stripe_customer_id: string | null
   stripe_subscription_id: string | null
+  email_verified: boolean
 }
 
 function hashToken(token: string): string {
@@ -87,12 +88,9 @@ export async function getCurrentUser(): Promise<User | null> {
     await sql(`delete from sessions where token_hash = $1`, [hashToken(token)])
     return null
   }
-  // Sessions are useless until e-mail is verified.
-  if (!row.email_verified) {
-    await sql(`delete from sessions where token_hash = $1`, [hashToken(token)])
-    return null
-  }
-  const { expires_at: _e, email_verified: _v, ...user } = row
+  // Free-beta instant signup can create unverified accounts.
+  // Keep the session so /app works; invoice send still requires inbox proof.
+  const { expires_at: _e, ...user } = row
   return user
 }
 

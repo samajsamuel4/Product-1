@@ -16,18 +16,16 @@ export async function POST(req: Request) {
   try {
     const body = schema.parse(await req.json())
     const email = body.email.trim().toLowerCase()
-    const rows = await sql<{ id: string; password_hash: string; email_verified: boolean }>(
-      `select id, password_hash, coalesce(email_verified, false) as email_verified
-       from users where email = $1`,
+    const rows = await sql<{ id: string; password_hash: string }>(
+      `select id, password_hash from users where email = $1`,
       [email],
     )
     const user = rows[0]
     if (!user || !(await verifyPassword(body.password, user.password_hash))) {
       return NextResponse.json({ ok: false, error: 'invalid_credentials' }, { status: 401 })
     }
-    if (!user.email_verified) {
-      return NextResponse.json({ ok: false, error: 'email_unverified' }, { status: 403 })
-    }
+    // Unverified free-beta accounts may use the app; sending invoices still
+    // requires email_verified (see /api/invoices/[id]/send).
     await createSession(user.id)
     return NextResponse.json({ ok: true })
   } catch (e) {

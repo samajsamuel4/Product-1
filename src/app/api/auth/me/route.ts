@@ -23,6 +23,7 @@ export async function GET() {
         trial_active: isTrialActive(user),
         invoices_this_month: used,
         invoice_limit: planLimit(user.plan),
+        email_verified: user.email_verified,
       },
     },
     { headers: { 'cache-control': 'private, no-store' } },
