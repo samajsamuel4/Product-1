@@ -44,17 +44,26 @@ export default function InvoiceDetailPage() {
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!invoice) return
+    const email = invoice.client_email.trim()
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setErr('Zadajte platný e-mail klienta, alebo ho nechajte prázdny.')
+      return
+    }
     setLoading(true)
     setErr('')
     try {
       const res = await fetch(`/api/invoices/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(invoice),
+        body: JSON.stringify({ ...invoice, client_email: email }),
       })
       const data = await res.json()
       if (!res.ok) {
-        setErr('Uloženie zlyhalo.')
+        setErr(
+          data.error === 'invalid'
+            ? 'Skontrolujte údaje. E-mail klienta musí byť platný, alebo ho nechajte prázdny.'
+            : 'Uloženie zlyhalo.',
+        )
         return
       }
       setInvoice(data.invoice)
@@ -72,7 +81,13 @@ export default function InvoiceDetailPage() {
       const res = await fetch(`/api/invoices/${id}/send`, { method: 'POST' })
       const data = await res.json()
       if (!res.ok) {
-        setErr('Odoslanie zlyhalo.')
+        setErr(
+          data.error === 'missing_email'
+            ? 'Doplňte e-mail klienta a uložte zmeny, potom faktúru odošlite.'
+            : data.error === 'rate_limited'
+              ? 'Príliš veľa odoslaní. Skúste znova neskôr.'
+              : 'Odoslanie zlyhalo.',
+        )
         return
       }
       setInvoice(data.invoice)
@@ -144,7 +159,13 @@ export default function InvoiceDetailPage() {
               type="email"
               value={invoice.client_email}
               onChange={(e) => setInvoice({ ...invoice, client_email: e.target.value })}
+              placeholder="voliteľné pri drafte"
             />
+            {!invoice.client_email.trim() && (
+              <span className="muted" style={{ fontWeight: 400 }}>
+                PDF stiahnete aj bez e-mailu. Pred odoslaním ho doplňte.
+              </span>
+            )}
           </label>
           <label className="field">
             IČO
