@@ -18,6 +18,7 @@ export async function GET() {
         ico: user.ico,
         dic: user.dic,
         iban: user.iban,
+        address: user.address,
         plan: user.plan,
         trial_ends_at: user.trial_ends_at,
         trial_active: isTrialActive(user),

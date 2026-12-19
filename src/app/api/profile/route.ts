@@ -9,6 +9,7 @@ const schema = z.object({
   ico: z.string().max(20).optional(),
   dic: z.string().max(20).optional(),
   iban: z.string().max(40).optional(),
+  address: z.string().max(400).optional(),
 })
 
 export async function PATCH(req: Request) {
@@ -21,7 +22,8 @@ export async function PATCH(req: Request) {
         company_name = coalesce($3, company_name),
         ico = coalesce($4, ico),
         dic = coalesce($5, dic),
-        iban = coalesce($6, iban)
+        iban = coalesce($6, iban),
+        address = coalesce($7, address)
        where id = $1`,
       [
         user.id,
@@ -30,6 +32,7 @@ export async function PATCH(req: Request) {
         body.ico ?? null,
         body.dic ?? null,
         body.iban?.replace(/\s/g, '').toUpperCase() ?? null,
+        body.address ?? null,
       ],
     )
     return NextResponse.json({ ok: true })
