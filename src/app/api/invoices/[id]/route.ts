@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { AuthError, requireUser } from '@/lib/auth'
+import { optionalClientEmail } from '@/lib/client-email'
 import { getInvoice, updateInvoice } from '@/lib/invoice'
 
 const lineSchema = z.object({
@@ -11,7 +12,7 @@ const lineSchema = z.object({
 
 const patchSchema = z.object({
   client_name: z.string().min(1).max(200).optional(),
-  client_email: z.string().email().max(200).optional(),
+  client_email: optionalClientEmail.optional(),
   client_ico: z.string().max(20).optional(),
   client_address: z.string().max(400).optional(),
   issue_date: z.string().optional(),

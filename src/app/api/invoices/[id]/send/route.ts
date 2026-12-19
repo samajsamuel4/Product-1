@@ -32,6 +32,24 @@ export async function POST(_req: Request, ctx: Ctx) {
       return NextResponse.json({ error: 'email_unverified' }, { status: 403 })
     }
 
+    const { id } = await ctx.params
+    const invoice = await getInvoice(user.id, id)
+    if (!invoice) return NextResponse.json({ error: 'not_found' }, { status: 404 })
+
+    const parsedEmail = emailSchema.safeParse(invoice.client_email?.trim().toLowerCase() || '')
+    if (!parsedEmail.success) {
+      return NextResponse.json({ error: 'missing_email' }, { status: 400 })
+    }
+    const clientEmail = parsedEmail.data
+
+    // Do not allow using the product From-address path to mail the account's own
+    // unverified-looking mass targets beyond a normal client inbox.
+    if (clientEmail.endsWith('.local') || clientEmail.endsWith('@example.com')) {
+      return NextResponse.json({ error: 'invalid_recipient' }, { status: 400 })
+    }
+
+    // Count only real delivery attempts. Drafts without a client inbox must not
+    // burn the hourly send quota.
     if (
       await isRateLimited(`invoice-send`, user.id, {
         windowMs: 60 * 60 * 1000,
@@ -50,22 +68,6 @@ export async function POST(_req: Request, ctx: Ctx) {
       }))
     ) {
       return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
-    }
-
-    const { id } = await ctx.params
-    const invoice = await getInvoice(user.id, id)
-    if (!invoice) return NextResponse.json({ error: 'not_found' }, { status: 404 })
-
-    const parsedEmail = emailSchema.safeParse(invoice.client_email?.trim().toLowerCase() || '')
-    if (!parsedEmail.success) {
-      return NextResponse.json({ error: 'missing_email' }, { status: 400 })
-    }
-    const clientEmail = parsedEmail.data
-
-    // Do not allow using the product From-address path to mail the account's own
-    // unverified-looking mass targets beyond a normal client inbox.
-    if (clientEmail.endsWith('.local') || clientEmail.endsWith('@example.com')) {
-      return NextResponse.json({ error: 'invalid_recipient' }, { status: 400 })
     }
 
     const pdf = await buildInvoicePdf(invoice, user)

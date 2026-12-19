@@ -98,7 +98,9 @@ export default function NewInvoicePage() {
             ? 'Limit plánu. Upgradujte v Plán.'
             : data.error === 'trial_expired'
               ? 'Trial vypršal.'
-              : 'Uloženie zlyhalo.',
+              : data.error === 'invalid'
+                ? 'Skontrolujte údaje. E-mail klienta musí byť platný, alebo ho nechajte prázdny.'
+                : 'Uloženie zlyhalo.',
         )
         return
       }
@@ -160,10 +162,13 @@ export default function NewInvoicePage() {
             E-mail klienta
             <input
               type="email"
-              required
               value={clientEmail}
               onChange={(e) => setClientEmail(e.target.value)}
+              placeholder="voliteľné pri drafte"
             />
+            <span className="muted" style={{ fontWeight: 400 }}>
+              Potrebné na odoslanie. Draft uložíte aj bez e-mailu.
+            </span>
           </label>
           <label className="field">
             IČO
