@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import VatSelect from '@/components/VatSelect'
+import { DEFAULT_VAT_RATE, normalizeVatRate, type VatRate } from '@/lib/vat'
 import '../../app.css'
 
 type Line = { description: string; qty: number; unit_price: number }
@@ -11,7 +13,7 @@ IČO: 12345678
 Email: uctovnictvo@studionova.sk
 Za: UX audit Q4
 Suma: 1240,00
-DPH 20%
+DPH 23%
 Splatnosť: 14.12.2026`
 
 export default function NewInvoicePage() {
@@ -23,7 +25,7 @@ export default function NewInvoicePage() {
   const [clientIco, setClientIco] = useState('')
   const [clientAddress, setClientAddress] = useState('')
   const [dueDate, setDueDate] = useState('')
-  const [vatRate, setVatRate] = useState<0 | 20>(20)
+  const [vatRate, setVatRate] = useState<VatRate>(DEFAULT_VAT_RATE)
   const [notes, setNotes] = useState('')
   const [lines, setLines] = useState<Line[]>([{ description: '', qty: 1, unit_price: 0 }])
   const [msg, setMsg] = useState('')
@@ -59,7 +61,7 @@ export default function NewInvoicePage() {
       setClientIco(d.client_ico || '')
       setClientAddress(d.client_address || '')
       setDueDate(d.due_date || '')
-      setVatRate(d.vat_rate === 0 ? 0 : 20)
+      setVatRate(normalizeVatRate(d.vat_rate))
       setNotes(d.notes || '')
       setLines(d.line_items?.length ? d.line_items : lines)
       if (data.source_text) setSource(data.source_text)
@@ -175,13 +177,7 @@ export default function NewInvoicePage() {
           </label>
           <label className="field">
             DPH
-            <select
-              value={vatRate}
-              onChange={(e) => setVatRate(Number(e.target.value) === 0 ? 0 : 20)}
-            >
-              <option value={20}>20 %</option>
-              <option value={0}>0 %</option>
-            </select>
+            <VatSelect value={vatRate} onChange={setVatRate} />
           </label>
           <label className="field">
             Adresa

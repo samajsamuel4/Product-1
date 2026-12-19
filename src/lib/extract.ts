@@ -1,3 +1,5 @@
+import { DEFAULT_VAT_RATE, isVatRate } from './vat'
+
 export type ExtractedLine = {
   description: string
   qty: number
@@ -22,7 +24,7 @@ const AMOUNT_RE =
   /(?:suma|amount|total|celkom|spolu|price|cena)[^\d]{0,20}(\d+[.,]\d{2}|\d+)/i
 const DUE_RE =
   /(?:splatnosť|splatnost|due|due date|termín)[^\d]{0,20}(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})/i
-const VAT_RE = /(?:DPH|VAT|tax)\s*[:.]?\s*(0|20|23)\s*%?/i
+const VAT_RE = /(?:DPH|VAT|tax)\s*[:.]?\s*(0|5|19|20|23)\s*%?/i
 
 function parseAmount(raw: string): number {
   const n = Number(raw.replace(',', '.').replace(/\s/g, ''))
@@ -78,7 +80,8 @@ export function extractFromText(raw: string): ExtractedInvoice {
         return d.toISOString().slice(0, 10)
       })()
   const vatRaw = text.match(VAT_RE)?.[1]
-  const vat_rate = vatRaw === '0' ? 0 : 20
+  const vatNum = vatRaw != null ? Number(vatRaw) : NaN
+  const vat_rate = isVatRate(vatNum) ? vatNum : DEFAULT_VAT_RATE
 
   const descMatch = text.match(/(?:za|for|popis|description|služba|service)\s*[:.-]?\s*(.+)/i)
   const description = (descMatch?.[1] || 'Služby / Services').trim().slice(0, 200)

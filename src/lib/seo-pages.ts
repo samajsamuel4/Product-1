@@ -14,7 +14,7 @@ export const seoFakturaZPdf: SeoPageContent = {
     'Invoice Copilot vytiahne polia, ty ich skontroluješ a stiahneš hotovú SK faktúru. Žiadna ťažká účtovná platforma.',
   bullets: [
     'Upload PDF alebo vloženie textu',
-    'SK číslovanie a DPH 0/20 %',
+    'SK číslovanie a DPH 23 % (aj 19/5/0)',
     'Editácia pred odoslaním',
     'Export PDF (QR platba, ak máš IBAN)',
   ],

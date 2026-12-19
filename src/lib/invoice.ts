@@ -1,6 +1,7 @@
 import { sql, newId } from './db'
 import type { User } from './auth'
 import { planLimit, isTrialActive } from './auth'
+import { isVatRate, normalizeVatRate } from './vat'
 
 export type LineItem = {
   description: string
@@ -182,7 +183,7 @@ export async function createInvoice(user: User, input: InvoiceInput): Promise<In
   await assertCanCreate(user)
   const id = newId()
   const number = await nextInvoiceNumber(user.id)
-  const vat = input.vat_rate === 0 ? 0 : 20
+  const vat = normalizeVatRate(input.vat_rate)
   const issue = input.issue_date || new Date().toISOString().slice(0, 10)
   const due =
     input.due_date ||
@@ -233,7 +234,10 @@ export async function updateInvoice(
     client_address: input.client_address ?? current.client_address,
     issue_date: input.issue_date ?? current.issue_date,
     due_date: input.due_date ?? current.due_date,
-    vat_rate: input.vat_rate === 0 || input.vat_rate === 20 ? input.vat_rate : current.vat_rate,
+    vat_rate:
+      input.vat_rate != null && isVatRate(input.vat_rate)
+        ? input.vat_rate
+        : current.vat_rate,
     notes: input.notes ?? current.notes,
     source_text: input.source_text ?? current.source_text,
     line_items: input.line_items ?? current.line_items,

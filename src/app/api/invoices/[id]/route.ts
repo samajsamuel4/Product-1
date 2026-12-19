@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { AuthError, requireUser } from '@/lib/auth'
 import { getInvoice, updateInvoice } from '@/lib/invoice'
+import { VAT_RATES } from '@/lib/vat'
 
 const lineSchema = z.object({
   description: z.string().max(300),
@@ -16,7 +17,10 @@ const patchSchema = z.object({
   client_address: z.string().max(400).optional(),
   issue_date: z.string().optional(),
   due_date: z.string().optional(),
-  vat_rate: z.union([z.literal(0), z.literal(20)]).optional(),
+  vat_rate: z
+    .number()
+    .refine((n): n is (typeof VAT_RATES)[number] => (VAT_RATES as readonly number[]).includes(n))
+    .optional(),
   notes: z.string().max(2000).optional(),
   source_text: z.string().max(20000).optional(),
   line_items: z.array(lineSchema).min(1).max(50).optional(),
