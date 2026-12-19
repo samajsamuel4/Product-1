@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import VatSelect from '@/components/VatSelect'
 import '../../../app.css'
 
 type Invoice = {
@@ -163,15 +164,10 @@ export default function InvoiceDetailPage() {
           </label>
           <label className="field">
             DPH
-            <select
+            <VatSelect
               value={invoice.vat_rate}
-              onChange={(e) =>
-                setInvoice({ ...invoice, vat_rate: Number(e.target.value) === 0 ? 0 : 20 })
-              }
-            >
-              <option value={20}>20 %</option>
-              <option value={0}>0 %</option>
-            </select>
+              onChange={(vat_rate) => setInvoice({ ...invoice, vat_rate })}
+            />
           </label>
           <label className="field">
             Adresa
