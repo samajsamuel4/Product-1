@@ -55,6 +55,9 @@ export async function POST(_req: Request, ctx: Ctx) {
     const { id } = await ctx.params
     const invoice = await getInvoice(user.id, id)
     if (!invoice) return NextResponse.json({ error: 'not_found' }, { status: 404 })
+    if (invoice.status === 'paid') {
+      return NextResponse.json({ error: 'already_paid' }, { status: 409 })
+    }
 
     const parsedEmail = emailSchema.safeParse(invoice.client_email?.trim().toLowerCase() || '')
     if (!parsedEmail.success) {
@@ -101,6 +104,9 @@ za ${amount} ${currency}.</p>
   } catch (e) {
     if (e instanceof AuthError) {
       return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+    }
+    if (e instanceof Error && e.message === 'immutable') {
+      return NextResponse.json({ error: 'already_paid' }, { status: 409 })
     }
     return NextResponse.json({ error: 'server' }, { status: 500 })
   }

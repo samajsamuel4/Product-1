@@ -44,6 +44,10 @@ export default function InvoiceDetailPage() {
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!invoice) return
+    if (invoice.status === 'paid') {
+      setErr('Zaplatená faktúra je uzamknutá — zmeny nie sú povolené.')
+      return
+    }
     setLoading(true)
     setErr('')
     try {
@@ -54,7 +58,11 @@ export default function InvoiceDetailPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setErr('Uloženie zlyhalo.')
+        setErr(
+          data.error === 'immutable'
+            ? 'Zaplatená faktúra je uzamknutá — zmeny nie sú povolené.'
+            : 'Uloženie zlyhalo.',
+        )
         return
       }
       setInvoice(data.invoice)
@@ -65,6 +73,10 @@ export default function InvoiceDetailPage() {
   }
 
   async function send() {
+    if (invoice?.status === 'paid') {
+      setErr('Zaplatenú faktúru už klientovi znova neposielame.')
+      return
+    }
     setLoading(true)
     setErr('')
     setMsg('')
@@ -72,7 +84,11 @@ export default function InvoiceDetailPage() {
       const res = await fetch(`/api/invoices/${id}/send`, { method: 'POST' })
       const data = await res.json()
       if (!res.ok) {
-        setErr('Odoslanie zlyhalo.')
+        setErr(
+          data.error === 'already_paid'
+            ? 'Zaplatenú faktúru už klientovi znova neposielame.'
+            : 'Odoslanie zlyhalo.',
+        )
         return
       }
       setInvoice(data.invoice)
@@ -103,6 +119,8 @@ export default function InvoiceDetailPage() {
 
   if (!invoice) return <p className="muted">Načítavam…</p>
 
+  const locked = invoice.status === 'paid'
+
   return (
     <div>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: '1rem' }}>
@@ -116,10 +134,12 @@ export default function InvoiceDetailPage() {
           <a className="btn btn-ghost" href={`/api/invoices/${id}/pdf`}>
             Stiahnuť PDF
           </a>
-          <button className="btn btn-primary" type="button" onClick={send} disabled={loading}>
-            Poslať e-mail
-          </button>
-          {invoice.status !== 'paid' && (
+          {!locked && (
+            <button className="btn btn-primary" type="button" onClick={send} disabled={loading}>
+              Poslať e-mail
+            </button>
+          )}
+          {!locked && (
             <button className="btn btn-ghost" type="button" onClick={markPaid} disabled={loading}>
               Označiť paid
             </button>
@@ -127,9 +147,17 @@ export default function InvoiceDetailPage() {
         </div>
       </div>
 
+      {locked && (
+        <p className="sample-banner" style={{ marginBottom: '1rem' }}>
+          Faktúra je zaplatená a uzamknutá. PDF môžete stiahnuť, údaje už nie je možné meniť ani znova
+          odoslať.
+        </p>
+      )}
+
       <form className="panel" onSubmit={save}>
         {msg && <p className="ok">{msg}</p>}
         {err && <p className="err">{err}</p>}
+        <fieldset disabled={locked} style={{ border: 0, margin: 0, padding: 0 }}>
         <div className="grid-2">
           <label className="field">
             Klient
@@ -233,9 +261,12 @@ export default function InvoiceDetailPage() {
           />
         </label>
 
-        <button className="btn btn-primary" style={{ marginTop: '1rem' }} disabled={loading}>
-          Uložiť zmeny
-        </button>
+        {!locked && (
+          <button className="btn btn-primary" style={{ marginTop: '1rem' }} disabled={loading}>
+            Uložiť zmeny
+          </button>
+        )}
+        </fieldset>
       </form>
     </div>
   )
