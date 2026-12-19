@@ -1,6 +1,7 @@
 import { sql, newId } from './db'
 import type { User } from './auth'
 import { planLimit, isTrialActive } from './auth'
+import { assertInvoiceDates, defaultDueDate } from './invoice-dates'
 
 export type LineItem = {
   description: string
@@ -180,17 +181,12 @@ export type InvoiceInput = {
 
 export async function createInvoice(user: User, input: InvoiceInput): Promise<Invoice> {
   await assertCanCreate(user)
-  const id = newId()
-  const number = await nextInvoiceNumber(user.id)
   const vat = input.vat_rate === 0 ? 0 : 20
   const issue = input.issue_date || new Date().toISOString().slice(0, 10)
-  const due =
-    input.due_date ||
-    (() => {
-      const d = new Date(issue)
-      d.setDate(d.getDate() + 14)
-      return d.toISOString().slice(0, 10)
-    })()
+  const due = input.due_date || defaultDueDate(issue)
+  assertInvoiceDates(issue, due)
+  const id = newId()
+  const number = await nextInvoiceNumber(user.id)
   await sql(
     `insert into invoices (
       id, user_id, number, status, client_name, client_email, client_ico, client_address,
@@ -238,6 +234,10 @@ export async function updateInvoice(
     source_text: input.source_text ?? current.source_text,
     line_items: input.line_items ?? current.line_items,
     status: input.status ?? current.status,
+  }
+
+  if (input.issue_date !== undefined || input.due_date !== undefined) {
+    assertInvoiceDates(next.issue_date, next.due_date)
   }
 
   await sql(

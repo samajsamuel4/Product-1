@@ -61,6 +61,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
     if (e instanceof z.ZodError) {
       return NextResponse.json({ error: 'invalid' }, { status: 400 })
     }
+    if (e instanceof Error && (e.message === 'invalid_dates' || e.message === 'due_before_issue')) {
+      return NextResponse.json({ error: e.message }, { status: 400 })
+    }
     return NextResponse.json({ error: 'server' }, { status: 500 })
   }
 }

@@ -54,7 +54,13 @@ export default function InvoiceDetailPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setErr('Uloženie zlyhalo.')
+        setErr(
+          data.error === 'due_before_issue'
+            ? 'Splatnosť nemôže byť pred dátumom vystavenia.'
+            : data.error === 'invalid_dates'
+              ? 'Zadajte platný dátum splatnosti.'
+              : 'Uloženie zlyhalo.',
+        )
         return
       }
       setInvoice(data.invoice)

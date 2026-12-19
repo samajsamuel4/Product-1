@@ -12,7 +12,7 @@ Email: uctovnictvo@studionova.sk
 Za: UX audit Q4
 Suma: 1240,00
 DPH 20%
-Splatnosť: 14.12.2026`
+Splatnosť: 31.01.2027`
 
 export default function NewInvoicePage() {
   const router = useRouter()
@@ -98,7 +98,11 @@ export default function NewInvoicePage() {
             ? 'Limit plánu. Upgradujte v Plán.'
             : data.error === 'trial_expired'
               ? 'Trial vypršal.'
-              : 'Uloženie zlyhalo.',
+              : data.error === 'due_before_issue'
+                ? 'Splatnosť nemôže byť pred dátumom vystavenia.'
+                : data.error === 'invalid_dates'
+                  ? 'Zadajte platný dátum splatnosti.'
+                  : 'Uloženie zlyhalo.',
         )
         return
       }
