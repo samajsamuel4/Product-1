@@ -10,6 +10,7 @@ type Me = {
   ico: string
   dic: string
   iban: string
+  address: string
   plan: string
 }
 
@@ -40,7 +41,7 @@ export default function SettingsPage() {
       setErr('Uloženie zlyhalo.')
       return
     }
-    setMsg('Profil uložený. IBAN sa použije v QR platbe na PDF.')
+    setMsg('Profil uložený. Sídlo a IBAN sa použijú na PDF faktúre.')
   }
 
   if (!me) return <p className="muted">Načítavam…</p>
@@ -63,6 +64,18 @@ export default function SettingsPage() {
             onChange={(e) => setMe({ ...me, company_name: e.target.value })}
           />
         </label>
+        <label className="field">
+          Sídlo / adresa
+          <textarea
+            rows={2}
+            value={me.address || ''}
+            onChange={(e) => setMe({ ...me, address: e.target.value })}
+            placeholder="Ulica, PSČ mesto"
+          />
+        </label>
+        {!String(me.address || '').trim() && (
+          <p className="muted">Doplňte sídlo — na slovenskej faktúre má byť uvedené.</p>
+        )}
         <label className="field">
           IČO
           <input value={me.ico} onChange={(e) => setMe({ ...me, ico: e.target.value })} />

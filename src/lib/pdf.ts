@@ -79,6 +79,7 @@ export async function buildInvoicePdf(invoice: Invoice, seller: User): Promise<B
   doc.fillColor('#1d1d1f').fontSize(12).text('Dodávateľ / Supplier', { underline: true })
   doc.fontSize(10).fillColor('#1d1d1f')
   doc.text(seller.company_name || seller.name || seller.email)
+  if (seller.address) doc.text(seller.address)
   if (seller.ico) doc.text(`IČO: ${seller.ico}`)
   if (seller.dic) doc.text(`DIČ: ${seller.dic}`)
   if (seller.iban) doc.text(`IBAN: ${seller.iban}`)

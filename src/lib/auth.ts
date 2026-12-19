@@ -14,6 +14,7 @@ export type User = {
   ico: string
   dic: string
   iban: string
+  address: string
   plan: string
   trial_ends_at: string
   stripe_customer_id: string | null
@@ -71,7 +72,7 @@ export async function getCurrentUser(): Promise<User | null> {
   const token = jar.get(SESSION_COOKIE)?.value
   if (!token) return null
   const rows = await sql<User & { expires_at: string; email_verified: boolean }>(
-    `select u.id, u.email, u.name, u.company_name, u.ico, u.dic, u.iban, u.plan,
+    `select u.id, u.email, u.name, u.company_name, u.ico, u.dic, u.iban, u.address, u.plan,
             u.trial_ends_at::text, u.stripe_customer_id, u.stripe_subscription_id,
             coalesce(u.email_verified, false) as email_verified,
             s.expires_at::text as expires_at
