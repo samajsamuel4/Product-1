@@ -2,7 +2,10 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { computeTotals } from '@/lib/totals'
 import '../../../app.css'
+
+type Line = { description: string; qty: number; unit_price: number }
 
 type Invoice = {
   id: string
@@ -14,9 +17,10 @@ type Invoice = {
   client_address: string
   issue_date: string
   due_date: string
+  currency: string
   vat_rate: number
   notes: string
-  line_items: { description: string; qty: number; unit_price: number }[]
+  line_items: Line[]
 }
 
 export default function InvoiceDetailPage() {
@@ -41,16 +45,45 @@ export default function InvoiceDetailPage() {
     void load()
   }, [id])
 
+  function setLines(line_items: Line[]) {
+    if (!invoice) return
+    setInvoice({ ...invoice, line_items })
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!invoice) return
+    const cleaned = invoice.line_items
+      .map((line) => ({
+        description: line.description.trim(),
+        qty: Number(line.qty),
+        unit_price: Number(line.unit_price),
+      }))
+      .filter((line) => line.description)
+    if (cleaned.length === 0) {
+      setErr('Pridajte aspoň jednu položku s popisom.')
+      return
+    }
+    if (cleaned.some((line) => !(line.qty > 0) || line.unit_price < 0 || Number.isNaN(line.qty))) {
+      setErr('Množstvo musí byť väčšie ako 0 a cena nesmie byť záporná.')
+      return
+    }
     setLoading(true)
     setErr('')
     try {
       const res = await fetch(`/api/invoices/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(invoice),
+        body: JSON.stringify({
+          client_name: invoice.client_name,
+          client_email: invoice.client_email,
+          client_ico: invoice.client_ico,
+          client_address: invoice.client_address,
+          due_date: invoice.due_date,
+          vat_rate: invoice.vat_rate,
+          notes: invoice.notes,
+          line_items: cleaned,
+        }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -192,7 +225,7 @@ export default function InvoiceDetailPage() {
                 onChange={(e) => {
                   const line_items = [...invoice.line_items]
                   line_items[idx] = { ...line, description: e.target.value }
-                  setInvoice({ ...invoice, line_items })
+                  setLines(line_items)
                 }}
               />
             </label>
@@ -200,11 +233,13 @@ export default function InvoiceDetailPage() {
               Množ.
               <input
                 type="number"
+                min={0.01}
+                step="0.01"
                 value={line.qty}
                 onChange={(e) => {
                   const line_items = [...invoice.line_items]
                   line_items[idx] = { ...line, qty: Number(e.target.value) }
-                  setInvoice({ ...invoice, line_items })
+                  setLines(line_items)
                 }}
               />
             </label>
@@ -212,17 +247,48 @@ export default function InvoiceDetailPage() {
               Cena
               <input
                 type="number"
+                min={0}
+                step="0.01"
                 value={line.unit_price}
                 onChange={(e) => {
                   const line_items = [...invoice.line_items]
                   line_items[idx] = { ...line, unit_price: Number(e.target.value) }
-                  setInvoice({ ...invoice, line_items })
+                  setLines(line_items)
                 }}
               />
             </label>
-            <span />
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setLines(invoice.line_items.filter((_, i) => i !== idx))}
+              disabled={invoice.line_items.length === 1}
+            >
+              ×
+            </button>
           </div>
         ))}
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() =>
+            setLines([...invoice.line_items, { description: '', qty: 1, unit_price: 0 }])
+          }
+        >
+          + položka
+        </button>
+
+        {(() => {
+          const totals = computeTotals(invoice.line_items, Number(invoice.vat_rate))
+          const currency = invoice.currency || 'EUR'
+          return (
+            <p className="muted" style={{ marginTop: '0.85rem' }}>
+              Základ {totals.net.toFixed(2)} {currency} · DPH {totals.vat.toFixed(2)} {currency} ·{' '}
+              <strong>
+                Celkom {totals.gross.toFixed(2)} {currency}
+              </strong>
+            </p>
+          )
+        })()}
 
         <label className="field" style={{ marginTop: '0.75rem' }}>
           Poznámka
