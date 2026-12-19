@@ -63,7 +63,9 @@ export default function NewInvoicePage() {
       setNotes(d.notes || '')
       setLines(d.line_items?.length ? d.line_items : lines)
       if (data.source_text) setSource(data.source_text)
-      setMsg(`Draft pripravený (${d.confidence} confidence). Skontrolujte pred odoslaním.`)
+      setMsg(
+        `Draft pripravený (${d.confidence} confidence). Cena položky je bez DPH — skontrolujte pred odoslaním.`,
+      )
     } catch {
       setErr('Extrakcia zlyhala.')
     } finally {
